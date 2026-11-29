@@ -1,0 +1,35 @@
+/* School Shadow · Finance on the phone: Shadow's own styles (css/), with a phone frame around the pages. */
+body.phone { min-height: 100dvh; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.ph-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s5); text-align: center; max-width: 26rem; margin: 0 auto; }
+.ph-screen[hidden], #app[hidden], .ph-toast[hidden] { display: none; }
+.ph-logo { width: 88px; height: 88px; }
+.ph-title { font-family: var(--font-display); letter-spacing: .3em; text-transform: uppercase; font-size: 1.4rem; }
+.ph-sub { color: var(--muted); }
+.ph-wide { width: 100%; justify-content: center; min-height: 48px; }
+.ph-screen form { width: 100%; display: flex; flex-direction: column; gap: var(--s3); }
+.ph-code { text-align: center; font-family: var(--font-display); letter-spacing: .15em; font-size: 1.1rem; min-height: 48px; text-transform: uppercase; }
+.ph-file { margin-top: var(--s4); }
+.ph-file input { display: block; margin: 6px auto 0; max-width: 100%; }
+.ph-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) var(--s2); background: rgba(5, 11, 24, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.ph-mark { width: 30px; height: 30px; }
+.ph-top .icon-btn { min-width: 44px; min-height: 44px; }
+body.phone #page { padding: var(--s3); }
+/* The section buttons of the computer pages become the bar at the bottom. */
+body.phone #page nav.fin-big, body.phone #page nav.fin-small, body.phone #page a[href*="format="] { display: none; }
+body.phone #page .page-head { margin-bottom: var(--s3); }
+body.phone #page details[data-period] { display: none; }   /* the calendar picker needs the computer page's script */
+body.phone #page .page-title { font-size: 1rem; }
+body.phone #page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+body.phone #page svg { max-width: 100%; }
+.ph-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(5, 11, 24, .96); border-top: 1px solid var(--line-strong); }
+.ph-tabs::-webkit-scrollbar { display: none; }
+.ph-tabs a { flex: 1 0 62px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; color: var(--muted); font-size: .68rem; text-align: center; text-decoration: none; min-height: 52px; }
+.ph-tabs a[aria-current="page"] { color: var(--cyan); background: var(--cyan-soft); box-shadow: var(--glow); }
+.ph-tabs .icon { width: 20px; height: 20px; }
+.ph-toast { position: fixed; left: var(--s3); right: var(--s3); bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 9; padding: var(--s3); border-radius: 12px; background: var(--panel-strong); border: 1px solid var(--line-strong); text-align: center; box-shadow: var(--glow); }
+body.ph-busy { cursor: progress; }
+body.ph-busy::after { content: ""; position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: var(--cyan); animation: ph-load 1s linear infinite; z-index: 20; }
+@keyframes ph-load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { body.ph-busy::after { animation: none; width: 100%; } }
+.ph-doc { max-width: 40rem; margin: 0 auto; line-height: 1.6; }
+.ph-doc h2 { margin-top: var(--s4); color: var(--cyan); font-size: 1rem; }
