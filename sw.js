@@ -1,6 +1,6 @@
 // School Shadow · Finance: keeps the app's own files on the phone so it opens without internet (the data is not here:
 // it stays encrypted in the phone's storage, see app.js). VERSION changes with every new build of the site.
-const VERSION = "finance-1795960904";
+const VERSION = "finance-1795961126";
 const FILES = ["./", "index.html", "app.js", "app.css", "config.js", "css/shadow.css", "css/finance.css", "sprite.svg",
                "logo.svg", "icon-192.png", "icon-512.png", "icon-180.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
