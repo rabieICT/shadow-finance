@@ -309,3 +309,24 @@ table.fin-proj tr.fin-cashrow td.fin-neg { color: var(--danger); background: rgb
   .fin-kpi .fin-kv { font-size: 1.35rem; }
   .page-head { align-items: flex-start; }
 }
+/* Journal on a phone (director, 2026-11-29): each line is a card, no sideways scrolling — date and what on top, the
+   category with the account at the far right, the amount just under the category. */
+@media (max-width: 640px) {
+  table.fin-journal thead { display: none; }
+  table.fin-journal, table.fin-journal tbody { display: block; }
+  table.fin-journal tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--s3); padding: 12px 2px;
+    box-sizing: border-box;
+    grid-template-areas: "date match" "what what" "cat acc" "amt amt"; border-bottom: 1px solid var(--line); }
+  table.fin-journal td { display: block; padding: 0; border: 0; }
+  table.fin-journal td:nth-child(1) { grid-area: date; color: var(--muted); }
+  table.fin-journal td:nth-child(2) { grid-area: what; }
+  table.fin-journal td:nth-child(3) { grid-area: cat; }
+  table.fin-journal .fin-cat { white-space: normal; }
+  table.fin-journal td:nth-child(4) { grid-area: acc; text-align: right; color: var(--muted); }
+  table.fin-journal td:nth-child(5), table.fin-journal td:nth-child(6) { grid-area: amt; text-align: left; font-size: 1.05rem; }
+  table.fin-journal td:nth-child(5):empty, table.fin-journal td:nth-child(6):empty { display: none; }
+  table.fin-journal td:nth-child(7) { grid-area: match; text-align: right; }
+  table.fin-journal td[colspan] { grid-column: 1 / -1; }
+  table.fin-journal tr.fin-soon td, table.fin-journal tr.fin-late td { background: none; }   /* tint the whole card */
+  table.fin-journal tr.fin-soon, table.fin-journal tr.fin-late { padding: 12px 8px; border-radius: 10px; margin-bottom: 4px; }
+}
