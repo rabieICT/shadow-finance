@@ -23,8 +23,8 @@ body.phone #page .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: tou
 body.phone #page svg { max-width: 100%; }
 .ph-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; overflow-x: auto; scrollbar-width: none; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(5, 11, 24, .96); border-top: 1px solid var(--line-strong); }
 .ph-tabs::-webkit-scrollbar { display: none; }
-.ph-tabs a { flex: 1 0 62px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; color: var(--muted); font-size: .68rem; text-align: center; text-decoration: none; min-height: 52px; }
-.ph-tabs a[aria-current="page"] { color: var(--cyan); background: var(--cyan-soft); box-shadow: var(--glow); }
+.ph-tabs a, .ph-tabs button { flex: 1 0 62px; border: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; color: var(--muted); font-size: .68rem; text-align: center; text-decoration: none; min-height: 52px; }
+.ph-tabs [aria-current="page"] { color: var(--cyan); background: var(--cyan-soft); box-shadow: var(--glow); }
 .ph-tabs .icon { width: 20px; height: 20px; }
 .ph-toast { position: fixed; left: var(--s3); right: var(--s3); bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 9; padding: var(--s3); border-radius: 12px; background: var(--panel-strong); border: 1px solid var(--line-strong); text-align: center; box-shadow: var(--glow); }
 body.ph-busy { cursor: progress; }
@@ -62,3 +62,27 @@ body.phone table.fin-fees tr.fin-st-paid { border-left-color: var(--ok); backgro
 body.phone table.fin-fees td.fin-got, body.phone .fin-sum .fin-got { color: var(--ok); font-weight: 700; }   /* any amount paid: green */
 body.phone table.fin-fees tr.fin-st-unpaid, body.phone table.fin-fees tr.fin-st-partly { border-left-color: var(--danger); background: rgba(248, 113, 113, .08); }
 body.phone table.fin-fees td.fin-owed { color: var(--danger); font-weight: 700; }
+/* Home (director's choice, 2026-11-29: option 2): one tile per section, Finance apart from People and attendance;
+   a person's card opens as a pop-up over the page. */
+.ph-brand { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.ph-brand[hidden], .ph-ttl[hidden], .ph-top [data-back][hidden], #home[hidden], #page[hidden], #card[hidden] { display: none; }
+.ph-ttl { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-home { padding: var(--s3); }
+.ph-schools { display: flex; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; margin-bottom: var(--s2); }
+.ph-schools button { flex: 1; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.ph-schools button[aria-pressed="true"] { background: var(--cyan-soft); color: var(--cyan); }
+.ph-group { font-family: var(--font-display); font-size: .66rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: var(--s4) 2px var(--s2); }
+.ph-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.ph-tile { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px;
+  border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; text-align: center; font-size: .74rem; line-height: 1.2; }
+.ph-tile .icon { width: 28px; height: 28px; color: var(--c, var(--cyan)); }
+.ph-tile:active { box-shadow: var(--glow); border-color: var(--line-strong); }
+body.ph-modal { overflow: hidden; }
+.ph-shade { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; }
+.ph-sheet { position: relative; width: 100%; max-height: 92dvh; overflow-y: auto; padding: var(--s4) var(--s3) calc(var(--s5) + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0; border-top: 1px solid var(--line-strong); background: var(--bg-1); animation: ph-up .22s ease-out; }
+@keyframes ph-up { from { transform: translateY(40%); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .ph-sheet { animation: none; } }
+.ph-x { position: absolute; top: 10px; right: 10px; z-index: 1; min-width: 44px; min-height: 44px; }
+#card .pc-back { display: none; }   /* the pop-up closes with × or a tap outside */
+body.phone #page nav.fin-people { display: none; }

@@ -23,7 +23,7 @@
 <section class="ph-screen" id="welcome" hidden>
   <img class="ph-logo" src="logo.svg" alt="">
   <h1 class="ph-title">School Shadow</h1>
-  <p class="ph-sub">Finance · read only</p>
+  <p class="ph-sub">Finance, people and attendance · read only</p>
   <button class="btn btn-primary ph-wide" type="button" data-signin>Sign in with Google</button>
   <p class="xs dim">Use the Google account of the email the director added. Your copy is downloaded from Google Drive and opened on this phone only.</p>
   <a class="xs dim" href="privacy.html">Privacy</a>
@@ -39,13 +39,21 @@
 </section>
 <div id="app" hidden>
   <header class="ph-top">
-    <img class="ph-mark" src="logo.svg" alt="">
-    <div class="grow"><b data-who></b><br><span class="xs dim" data-made></span></div>
-    <button class="icon-btn" type="button" data-refresh title="Update"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-refresh-cw"></use></svg><span class="sr-only">Update</span></button>
+    <button class="icon-btn" type="button" data-back hidden title="Back"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-chevron-left"></use></svg><span class="sr-only">Back</span></button>
+    <b class="grow ph-ttl" data-title hidden></b>
+    <div class="grow ph-brand" data-brand><img class="ph-mark" src="logo.svg" alt=""><div><b data-who></b><br><span class="xs dim" data-made></span></div></div>
     <button class="icon-btn" type="button" data-signout title="Sign out"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-log-out"></use></svg><span class="sr-only">Sign out</span></button>
   </header>
-  <main id="page" class="content"></main>
-  <nav class="ph-tabs" data-tabs aria-label="Finance sections"></nav>
+  <section id="home" class="ph-home" aria-label="Sections"></section>
+  <main id="page" class="content" hidden></main>
+  <nav class="ph-tabs" data-nav aria-label="Menu">
+    <a href="#" data-home aria-current="page"><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-layout-dashboard"></use></svg><span>Home</span></a>
+    <button type="button" data-refresh><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-refresh-cw"></use></svg><span>Update</span></button>
+  </nav>
+</div>
+<div id="card" class="ph-shade" hidden role="dialog" aria-modal="true" aria-label="Personal card">
+  <div class="ph-sheet"><button class="icon-btn ph-x" type="button" data-card-close title="Close"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-x"></use></svg><span class="sr-only">Close</span></button>
+    <div data-card-body></div></div>
 </div>
 <div class="ph-toast" data-toast role="status" hidden></div>
 </body>

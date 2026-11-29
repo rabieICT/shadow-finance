@@ -113,22 +113,32 @@ function pageKey(href) {
   return u.pathname + (q.length ? "?" + new URLSearchParams(q).toString() : "");
 }
 const schoolOf = (k) => new URL(k, "https://x").searchParams.get("school");
+let school = "";                                 // the school last looked at: the tiles open it
 function go(k) {
   if (!k) return;
   if (/[?&]format=/.test(k)) return toast("Excel and PDF downloads are only on the computer at school.");
   if (!(k in copy.pages)) return toast("This page is not in the phone copy.");
+  if (/^\/finance\/people\/[a-z]+\/card\//.test(k)) return openCard(k);
   location.hash = encodeURIComponent(k);
 }
-function show(k) {
-  current = k;
-  $("#page").innerHTML = copy.pages[k];          // pages rendered by Shadow itself, escaped there, then encrypted
-  const school = schoolOf(k);
-  for (const a of document.querySelectorAll("[data-tabs] a")) {
-    const urls = JSON.parse(a.dataset.urls), mine = Object.values(urls).includes(k) || a.dataset.tab === tabOf(k);
-    a.setAttribute("aria-current", mine ? "page" : "false");
-    a.dataset.go = urls[school] || urls[Object.keys(urls).find((s) => s !== "both")] || Object.values(urls)[0];
+function photos(root) {                          // ID photos travel once in the copy (finance/phone.py), put in place here
+  for (const img of root.querySelectorAll("img[data-photo]")) {
+    const src = (copy.photos || {})[img.dataset.photo];
+    if (src) img.src = src; else img.remove();
   }
+}
+function show(k) {
+  closeCard();
+  current = k;
+  school = schoolOf(k) || school;
+  $("#page").innerHTML = copy.pages[k];          // pages rendered by Shadow itself, escaped there, then encrypted
+  photos($("#page"));
+  const tab = copy.tabs.find(([t]) => t === tabOf(k));
+  $("[data-title]").textContent = tab ? tab[1] : "";
+  homeMode(false);
   window.scrollTo(0, 0);
+  const day = $("#page .pa-strip [aria-current]");   // the chosen day in the middle of the day strip
+  if (day) day.parentNode.scrollLeft = day.offsetLeft - (day.parentNode.clientWidth - day.offsetWidth) / 2;
 }
 function tabOf(k) {   // the section a page belongs to: the tab whose first page has the longest common path
   let best = "", len = 0;
@@ -138,35 +148,118 @@ function tabOf(k) {   // the section a page belongs to: the tab whose first page
   }
   return best;
 }
+
+// ── Home: one tile per section, Finance apart from People and attendance (director's choice, 2026-11-29) ─────────
+function homeMode(on) {
+  $("#home").hidden = !on; $("#page").hidden = on;
+  $("[data-brand]").hidden = !on; $("[data-back]").hidden = on; $("[data-title]").hidden = on;
+  $("[data-home]").setAttribute("aria-current", on ? "page" : "false");
+}
+function tile([, title, icon, urls, colour]) {
+  const a = document.createElement("a");
+  a.href = "#"; a.className = `ph-tile ${colour || ""}`; a.dataset.urls = JSON.stringify(urls);
+  a.innerHTML = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#i-${icon}"></use></svg>`;
+  a.append(Object.assign(document.createElement("span"), { textContent: title }));
+  return a;
+}
+function home() {
+  closeCard();
+  current = "";
+  const tabs = copy.tabs.filter(([, , , urls]) => Object.keys(urls).length), box = $("#home");
+  box.replaceChildren();
+  if (copy.schools.length > 1) {                 // the school the tiles open
+    const sw = Object.assign(document.createElement("div"), { className: "ph-schools" });
+    for (const [code, label] of copy.schools) {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+      b.dataset.school = code;
+      b.setAttribute("aria-pressed", code === school ? "true" : "false");
+      sw.append(b);
+    }
+    box.append(sw);
+  }
+  for (const [label, mine] of [["Finance", tabs.filter((t) => t[4] !== "fin-pe")],
+                               ["People and attendance", tabs.filter((t) => t[4] === "fin-pe")]]) {
+    if (!mine.length) continue;
+    const grid = Object.assign(document.createElement("div"), { className: "ph-tiles" });
+    grid.append(...mine.map(tile));
+    box.append(Object.assign(document.createElement("h2"), { className: "ph-group", textContent: label }), grid);
+  }
+  homeMode(true);
+  window.scrollTo(0, 0);
+}
+
+// ── A person's card: a pop-up over the page ─────────────────────────────────────────────────────────────────────
+function openCard(k) {
+  const sheet = $("#card");
+  sheet.querySelector("[data-card-body]").innerHTML = copy.pages[k];
+  photos(sheet);
+  sheet.hidden = false;
+  sheet.querySelector(".ph-sheet").scrollTop = 0;
+  document.body.classList.add("ph-modal");
+}
+function closeCard() {
+  const sheet = $("#card");
+  if (sheet.hidden) return;
+  sheet.hidden = true;
+  document.body.classList.remove("ph-modal");
+}
+
+// Search a name and the category / class chips (as finance.js at school; the pages change, so it is delegated).
+function filter(box, group) {
+  if (!box) return;
+  if (group !== undefined) box.dataset.group = group;
+  const q = ((box.querySelector("[data-search]") || {}).value || "").trim().toLowerCase(), g = box.dataset.group || "";
+  let shown = 0;
+  for (const row of box.querySelectorAll("[data-name]")) {
+    row.hidden = !(row.dataset.name.includes(q) && (!g || row.dataset.g === g));
+    shown += !row.hidden;
+  }
+  const none = box.querySelector("[data-none]");
+  if (none) none.hidden = shown > 0;
+}
 function start() {
   $("[data-who]").textContent = copy.name;
   const made = new Date(copy.made);
   $("[data-made]").textContent = "Updated " + made.toLocaleDateString("en-GB") + " " + made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  const tabs = $("[data-tabs]");
-  tabs.replaceChildren(...copy.tabs.filter(([, , , urls]) => Object.keys(urls).length).map(([tab, title, icon, urls]) => {
-    const a = document.createElement("a");
-    a.href = "#"; a.dataset.tab = tab; a.dataset.urls = JSON.stringify(urls);
-    a.innerHTML = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#i-${icon}"></use></svg>`;
-    a.append(Object.assign(document.createElement("span"), { textContent: title }));
-    return a;
-  }));
+  school = school || (copy.schools.find(([c]) => c === "bis-algiers") || copy.schools[0] || [""])[0];
   screen("app");
   const want = decodeURIComponent(location.hash.slice(1));
-  show(want in copy.pages ? want : copy.start);
+  if (want in copy.pages) show(want); else home();
 }
 
 // ── Wiring ──────────────────────────────────────────────────────────────────────────────────────────────────────
-addEventListener("hashchange", () => { const k = decodeURIComponent(location.hash.slice(1)); if (copy && k in copy.pages) show(k); });
+addEventListener("hashchange", () => {
+  if (!copy) return;
+  const k = decodeURIComponent(location.hash.slice(1));
+  if (k in copy.pages) show(k); else if (!k) home();
+});
 document.addEventListener("click", (e) => {
-  const tab = e.target.closest("[data-tabs] a");
-  if (tab) { e.preventDefault(); return go(tab.dataset.go); }
-  const a = e.target.closest("#page a[href]");
+  const t = e.target.closest(".ph-tile");
+  if (t) {
+    e.preventDefault();
+    const urls = JSON.parse(t.dataset.urls);
+    return go(urls[school] || urls[Object.keys(urls).find((s) => s !== "both")] || Object.values(urls)[0]);
+  }
+  const sw = e.target.closest("[data-school]");
+  if (sw) { school = sw.dataset.school; return home(); }
+  if (e.target.closest("[data-home]")) { e.preventDefault(); if (location.hash) location.hash = ""; return home(); }
+  if (e.target.closest("[data-back]")) return history.length > 1 ? history.back() : home();
+  if (e.target.closest("[data-card-close], #card [data-close]")) { e.preventDefault(); return closeCard(); }
+  if (e.target.matches("#card")) return closeCard();          // a tap on the dark shade around the card
+  const chip = e.target.closest(".pp-chips button");
+  if (chip) {
+    chip.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === chip));
+    return filter(chip.closest("[data-filter]"), chip.dataset.g);
+  }
+  const a = e.target.closest("#page a[href], #card a[href]");
   if (!a) return;
   const href = a.getAttribute("href");
-  if (href.startsWith("#")) return;
+  if (href.startsWith("#") || /^(tel|mailto):/.test(href)) return;   // calls and emails open the phone's own apps
   e.preventDefault();
   go(pageKey(href));
 });
+document.addEventListener("input", (e) => { if (e.target.matches("[data-search]")) filter(e.target.closest("[data-filter]")); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCard(); });
 document.addEventListener("submit", (e) => {
   const form = e.target;
   if (form.matches("[data-unlock]")) return;
@@ -196,9 +289,9 @@ $("[data-unlock]").addEventListener("submit", async (e) => {
   } catch { toast("Wrong phone code."); } finally { busy(false); }
 });
 document.querySelector("[data-signin]").addEventListener("click", refresh);
-document.querySelector("[data-refresh]").addEventListener("click", refresh);
+document.querySelectorAll("[data-refresh]").forEach((b) => b.addEventListener("click", refresh));
 document.querySelector("[data-signout]").addEventListener("click", async () => {
-  await wipe(); copy = null; location.hash = "";
+  closeCard(); await wipe(); copy = null; location.hash = "";
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   screen("welcome");
 });
