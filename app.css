@@ -33,3 +33,32 @@ body.ph-busy::after { content: ""; position: fixed; top: 0; left: 0; height: 3px
 @media (prefers-reduced-motion: reduce) { body.ph-busy::after { animation: none; width: 100%; } }
 .ph-doc { max-width: 40rem; margin: 0 auto; line-height: 1.6; }
 .ph-doc h2 { margin-top: var(--s4); color: var(--cyan); font-size: 1rem; }
+/* Parent fees on the phone (director, 2026-11-29): one card per student — green when the trimester is paid, red when
+   unpaid or partly paid, the amount still owed in red; no sideways scrolling. */
+body.phone table.fin-fees thead { display: none; }
+body.phone table.fin-fees, body.phone table.fin-fees tbody { display: block; }
+body.phone table.fin-fees tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--s3);
+  grid-template-areas: "name status" "klass due" "fam fam" "exp exp" "paid bal"; box-sizing: border-box; padding: 12px;
+  margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); }
+body.phone table.fin-fees td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
+body.phone table.fin-fees td:nth-child(1) { grid-area: name; font-size: 1rem; }
+body.phone table.fin-fees td:nth-child(2) { grid-area: klass; color: var(--muted); }
+body.phone table.fin-fees td:nth-child(3) { grid-area: fam; color: var(--muted); font-size: .8rem; }
+body.phone table.fin-fees td:nth-child(4) { grid-area: exp; color: var(--muted); font-size: .8rem; }
+body.phone table.fin-fees td:nth-child(3):empty, body.phone table.fin-fees td:nth-child(3):has(> .fin-none) { display: none; }
+body.phone table.fin-fees td:nth-child(5) { grid-area: paid; }
+body.phone table.fin-fees td:nth-child(6) { grid-area: bal; }
+body.phone table.fin-fees td:nth-child(7) { grid-area: due; color: var(--muted); text-align: right; }
+body.phone table.fin-fees td:nth-child(8) { grid-area: status; text-align: right; }
+body.phone table.fin-fees td:nth-child(n+5):nth-child(-n+6) { font-size: 1.02rem; white-space: nowrap; }
+body.phone table.fin-fees td:nth-child(6) { text-align: right; }
+body.phone table.fin-fees td:nth-child(n+4):nth-child(-n+6)::before { display: block; font-size: .62rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+body.phone table.fin-fees td:nth-child(4)::before { content: "Expected"; display: inline; margin-right: 6px; }
+body.phone table.fin-fees td:nth-child(5)::before { content: "Paid"; }
+body.phone table.fin-fees td:nth-child(6)::before { content: "Still to pay"; }
+body.phone table.fin-fees td[colspan] { grid-column: 1 / -1; }
+body.phone table.fin-fees tr.fin-st-paid { border-left-color: var(--ok); background: rgba(52, 211, 153, .08); }
+body.phone table.fin-fees tr.fin-st-paid td:nth-child(5) { color: var(--ok); font-weight: 700; }
+body.phone table.fin-fees tr.fin-st-unpaid, body.phone table.fin-fees tr.fin-st-partly { border-left-color: var(--danger); background: rgba(248, 113, 113, .08); }
+body.phone table.fin-fees td.fin-owed { color: var(--danger); font-weight: 700; }
