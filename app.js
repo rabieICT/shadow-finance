@@ -161,6 +161,8 @@ function show(k) {
   const fees = $("#page [data-fees]");               // Parent fees: the computer page's own script (fees.js)
   if (fees && window.shadowFees) window.shadowFees(fees, (url) => go(cardKey(url)));
   if (canShare) $("#page").querySelectorAll("[data-pdf-share]").forEach((b) => { b.hidden = false; });
+  const yb = $("#page [data-ybp]");                  // the yearbook: the book's own script, photos from the copy
+  if (yb && window.ShadowYearbook) window.ShadowYearbook.page(yb, (p) => (copy.photos || {})[p.key]);
   filter($("#page [data-filter]"));
 }
 // A student's fee structure: one page whatever fee or trimester was tapped (finance/phone.py card_key).
