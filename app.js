@@ -1,8 +1,8 @@
 "use strict";
-// School Shadow · Finance on the phone (finance/phone.py). Read only: signs in with Google, downloads this user's
+// B.I.S Intelligence on the phone (finance/phone.py). Read only: signs in with Google, downloads this user's
 // encrypted copy from Google Drive, opens it with the phone code and shows the pages Shadow rendered for them. Nothing
 // is sent anywhere else; nothing can be changed. The copy and the key (never the code) stay on this phone until
-// Sign out.
+// Sign out. Google's pass to read the copy (about an hour) is kept too, so Update asks Google again only after it.
 const CFG = window.SHADOW_PHONE || {};
 const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 const API = "https://www.googleapis.com/drive/v3";
@@ -27,7 +27,7 @@ const wipe = () => store("readwrite", (s) => s.clear());
 // ── The file: SSF1 · salt (16) · iterations (4) · nonce (12) · AES-GCM of the deflated JSON ──────────────────────
 function parts(buf) {
   const b = new Uint8Array(buf);
-  if (b.length < 40 || String.fromCharCode(...b.slice(0, 4)) !== "SSF1") throw new Error("This is not a Shadow copy.");
+  if (b.length < 40 || String.fromCharCode(...b.slice(0, 4)) !== "SSF1") throw new Error("This is not a B.I.S Intelligence copy.");
   return { head: b.slice(0, 4), salt: b.slice(4, 20), iter: new DataView(buf).getUint32(20), nonce: b.slice(24, 36),
            data: b.slice(36), saltHex: [...b.slice(4, 20)].map((x) => x.toString(16).padStart(2, "0")).join("") };
 }
@@ -45,12 +45,20 @@ async function unseal(buf, key) {
 }
 
 // ── Google sign-in and Drive (read only) ────────────────────────────────────────────────────────────────────────
-function token() {
+// The pass Google gives (about an hour) is kept on the phone and used again; after that Google is asked again with the
+// user's email already filled in and no question asked again (prompt ""): its window opens and closes by itself.
+async function token(fresh) {
+  const kept = await load("google").catch(() => null);
+  if (!fresh && kept && kept.token && kept.until > Date.now() + 60000) return kept.token;
   return new Promise((ok, no) => {
     if (!window.google || !google.accounts) return no(new Error("Google sign-in did not load: check the internet."));
     google.accounts.oauth2.initTokenClient({
-      client_id: CFG.clientId, scope: SCOPE,
-      callback: (r) => (r.error ? no(new Error(r.error_description || r.error)) : ok(r.access_token)),
+      client_id: CFG.clientId, scope: SCOPE, prompt: "", login_hint: (kept && kept.email) || "",
+      callback: (r) => {
+        if (r.error) return no(new Error(r.error_description || r.error));
+        save("google", { token: r.access_token, until: Date.now() + (Number(r.expires_in) || 3600) * 1000,
+                         email: (kept && kept.email) || "" }).catch(() => {}).finally(() => ok(r.access_token));
+      },
       error_callback: (e) => no(new Error(e.type === "popup_closed" ? "Sign-in closed." : "Sign-in failed.")),
     }).requestAccessToken();
   });
@@ -59,13 +67,24 @@ async function drive(tok, path) {
   for (const wait of [1500, 4000, 0]) {          // a temporary network error: try again
     const r = await fetch(API + path, { headers: { Authorization: `Bearer ${tok}` } }).catch(() => null);
     if (r && r.ok) return r;
+    if (r && r.status === 401) throw Object.assign(new Error("Google sign-in expired."), { expired: true });
     if ((r && r.status < 500) || !wait) throw new Error(r ? `Google Drive said ${r.status}.` : "No internet connection.");
     await new Promise((ok) => setTimeout(ok, wait));
   }
 }
-async function download() {
-  const tok = await token();
+async function download(fresh) {
+  const tok = await token(fresh);
+  try { return await fetchCopy(tok); } catch (e) {
+    if (!e.expired || fresh) throw e;
+    const kept = await load("google").catch(() => null);   // the kept pass was refused: ask Google once more
+    await save("google", { email: (kept && kept.email) || "" });
+    return download(true);
+  }
+}
+async function fetchCopy(tok) {
   const me = (await (await drive(tok, "/about?fields=user(emailAddress)")).json()).user.emailAddress.toLowerCase();
+  const kept = await load("google").catch(() => null);
+  if (kept && kept.email !== me) await save("google", { ...kept, email: me });   // filled in next time Google is asked
   const name = `Finance - ${me}.ssf`.replace(/'/g, "\\'");
   const q = encodeURIComponent(`name='${name}' and properties has { key='shadow' and value='finance-phone' } and trashed=false`);
   const { files } = await (await drive(tok, `/files?q=${q}&fields=files(id)&pageSize=1`)).json();
@@ -118,7 +137,7 @@ function go(k) {
   if (!k) return;
   if (/[?&]format=/.test(k)) return toast("Excel and PDF downloads are only on the computer at school.");
   if (!(k in copy.pages)) return toast("This page is not in the phone copy.");
-  if (/^\/finance\/people\/[a-z]+\/card\//.test(k)) return openCard(k);
+  if (/^\/finance\/(people\/[a-z]+|fees\/student\/[^/]+)\/card\//.test(k)) return openCard(k);
   location.hash = encodeURIComponent(k);
 }
 function photos(root) {                          // ID photos travel once in the copy (finance/phone.py), put in place here
@@ -139,6 +158,40 @@ function show(k) {
   window.scrollTo(0, 0);
   const day = $("#page .pa-strip [aria-current]");   // the chosen day in the middle of the day strip
   if (day) day.parentNode.scrollLeft = day.offsetLeft - (day.parentNode.clientWidth - day.offsetWidth) / 2;
+  const fees = $("#page [data-fees]");               // Parent fees: the computer page's own script (fees.js)
+  if (fees && window.shadowFees) window.shadowFees(fees, (url) => go(cardKey(url)));
+  if (canShare) $("#page").querySelectorAll("[data-pdf-share]").forEach((b) => { b.hidden = false; });
+  filter($("#page [data-filter]"));
+}
+// A student's fee structure: one page whatever fee or trimester was tapped (finance/phone.py card_key).
+function cardKey(url) {
+  const u = new URL(url, "https://x");
+  u.searchParams.delete("fee"); u.searchParams.delete("term");
+  return pageKey(u.pathname + u.search);
+}
+
+// ── Library documents: the PDFs travel in the copy (finance/phone.py _files): open in the phone's own viewer, save,
+// or share (WhatsApp and the others in the phone's share menu) ─────────────────────────────────────────────────────
+const canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([""], "x.pdf", { type: "application/pdf" })] }));
+function pdfFile(box) {
+  const pk = (box.dataset.pdf.match(/\/(\d+)\/pdf\//) || [])[1], b64 = (copy.files || {})[pk];
+  if (!b64) return null;
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], box.dataset.pdfName.replace(/[\\/:*?"<>|]/g, " "), { type: "application/pdf" });
+}
+async function pdfAction(box, what) {
+  const file = pdfFile(box);
+  if (!file) return toast("This document is not in the phone copy: press Update.");
+  if (what === "share") {
+    try { await navigator.share({ files: [file], title: file.name }); } catch { /* closed */ }
+    return;
+  }
+  const url = URL.createObjectURL(file);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (what === "open" && window.open(url, "_blank")) return;
+  const a = Object.assign(document.createElement("a"), { href: url, download: file.name });   // Save (or no viewer)
+  document.body.append(a); a.click(); a.remove();
 }
 function tabOf(k) {   // the section a page belongs to: the tab whose first page has the longest common path
   let best = "", len = 0;
@@ -149,7 +202,8 @@ function tabOf(k) {   // the section a page belongs to: the tab whose first page
   return best;
 }
 
-// ── Home: one tile per section, Finance apart from People and attendance (director's choice, 2026-11-29) ─────────
+// ── Home: one tile per section, Finance apart from People and attendance (director's choice, 2026-11-29) and from
+// Research and documents (2026-12-27) ──────────────────────────────────────────────────────────────────────────
 function homeMode(on) {
   $("#home").hidden = !on; $("#page").hidden = on;
   $("[data-brand]").hidden = !on; $("[data-back]").hidden = on; $("[data-title]").hidden = on;
@@ -177,8 +231,9 @@ function home() {
     }
     box.append(sw);
   }
-  for (const [label, mine] of [["Finance", tabs.filter((t) => t[4] !== "fin-pe")],
-                               ["People and attendance", tabs.filter((t) => t[4] === "fin-pe")]]) {
+  for (const [label, mine] of [["Finance", tabs.filter((t) => !["fin-pe", "fin-mo"].includes(t[4]))],
+                               ["People and attendance", tabs.filter((t) => t[4] === "fin-pe")],
+                               ["Research and documents", tabs.filter((t) => t[4] === "fin-mo")]]) {
     if (!mine.length) continue;
     const grid = Object.assign(document.createElement("div"), { className: "ph-tiles" });
     grid.append(...mine.map(tile));
@@ -205,17 +260,20 @@ function closeCard() {
 }
 
 // Search a name and the category / class chips (as finance.js at school; the pages change, so it is delegated).
+// Research (data-typed): nobody shows until a few letters are typed, then the names that match with their photo.
 function filter(box, group) {
   if (!box) return;
   if (group !== undefined) box.dataset.group = group;
   const q = ((box.querySelector("[data-search]") || {}).value || "").trim().toLowerCase(), g = box.dataset.group || "";
+  const typed = "typed" in box.dataset;
   let shown = 0;
   for (const row of box.querySelectorAll("[data-name]")) {
-    row.hidden = !(row.dataset.name.includes(q) && (!g || row.dataset.g === g));
+    row.hidden = !(row.dataset.name.includes(q) && (!g || row.dataset.g === g) && (q || !typed));
     shown += !row.hidden;
   }
-  const none = box.querySelector("[data-none]");
-  if (none) none.hidden = shown > 0;
+  const none = box.querySelector("[data-none]"), hint = box.querySelector("[data-hint]");
+  if (none) none.hidden = shown > 0 || (typed && !q);
+  if (hint) hint.hidden = !!q;
 }
 function start() {
   $("[data-who]").textContent = copy.name;
@@ -240,11 +298,16 @@ document.addEventListener("click", (e) => {
     const urls = JSON.parse(t.dataset.urls);
     return go(urls[school] || urls[Object.keys(urls).find((s) => s !== "both")] || Object.values(urls)[0]);
   }
-  const sw = e.target.closest("[data-school]");
+  const sw = e.target.closest(".ph-schools [data-school]");   // the home screen's switch (pages have data-school too)
   if (sw) { school = sw.dataset.school; return home(); }
   if (e.target.closest("[data-home]")) { e.preventDefault(); if (location.hash) location.hash = ""; return home(); }
   if (e.target.closest("[data-back]")) return history.length > 1 ? history.back() : home();
-  if (e.target.closest("[data-card-close], #card [data-close]")) { e.preventDefault(); return closeCard(); }
+  if (e.target.closest("[data-card-close], #card [data-close], #card [data-fee-close]")) { e.preventDefault(); return closeCard(); }
+  const pdf = e.target.closest("[data-pdf-open], [data-pdf-save], [data-pdf-share]");
+  if (pdf) {
+    e.preventDefault();
+    return pdfAction(pdf.closest("[data-pdf]"), "pdfOpen" in pdf.dataset ? "open" : "pdfSave" in pdf.dataset ? "save" : "share");
+  }
   if (e.target.matches("#card")) return closeCard();          // a tap on the dark shade around the card
   const chip = e.target.closest(".pp-chips button");
   if (chip) {

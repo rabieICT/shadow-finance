@@ -1,4 +1,4 @@
-/* School Shadow · Finance on the phone: Shadow's own styles (css/), with a phone frame around the pages. */
+/* B.I.S Intelligence on the phone: Shadow's own styles (css/), with a phone frame around the pages. */
 body.phone { min-height: 100dvh; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 .ph-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s5); text-align: center; max-width: 26rem; margin: 0 auto; }
 .ph-screen[hidden], #app[hidden], .ph-toast[hidden] { display: none; }
@@ -33,35 +33,20 @@ body.ph-busy::after { content: ""; position: fixed; top: 0; left: 0; height: 3px
 @media (prefers-reduced-motion: reduce) { body.ph-busy::after { animation: none; width: 100%; } }
 .ph-doc { max-width: 40rem; margin: 0 auto; line-height: 1.6; }
 .ph-doc h2 { margin-top: var(--s4); color: var(--cyan); font-size: 1rem; }
-/* Parent fees on the phone (director, 2026-11-29): one card per student — green when the trimester is paid, red when
-   unpaid or partly paid, the amount still owed in red; no sideways scrolling. */
-body.phone table.fin-fees thead { display: none; }
-body.phone table.fin-fees, body.phone table.fin-fees tbody { display: block; }
-body.phone table.fin-fees tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--s3);
-  grid-template-areas: "name status" "klass due" "fam fam" "exp exp" "paid bal"; box-sizing: border-box; padding: 12px;
-  margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--line); border-left-width: 4px; background: var(--panel); }
-body.phone table.fin-fees td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
-body.phone table.fin-fees td:nth-child(1) { grid-area: name; font-size: 1rem; }
-body.phone table.fin-fees td:nth-child(2) { grid-area: klass; color: var(--muted); }
-body.phone table.fin-fees td:nth-child(3) { grid-area: fam; color: var(--muted); font-size: .8rem; }
-body.phone table.fin-fees td:nth-child(4) { grid-area: exp; color: var(--muted); font-size: .8rem; }
-body.phone table.fin-fees td:nth-child(3):empty, body.phone table.fin-fees td:nth-child(3):has(> .fin-none) { display: none; }
-body.phone table.fin-fees td:nth-child(5) { grid-area: paid; }
-body.phone table.fin-fees td:nth-child(6) { grid-area: bal; }
-body.phone table.fin-fees td:nth-child(7) { grid-area: due; color: var(--muted); text-align: right; }
-body.phone table.fin-fees td:nth-child(8) { grid-area: status; text-align: right; }
-body.phone table.fin-fees td:nth-child(n+5):nth-child(-n+6) { font-size: 1.02rem; white-space: nowrap; }
-body.phone table.fin-fees td:nth-child(6) { text-align: right; }
-body.phone table.fin-fees td:nth-child(n+4):nth-child(-n+6)::before { display: block; font-size: .62rem; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
-body.phone table.fin-fees td:nth-child(4)::before { content: "Expected"; display: inline; margin-right: 6px; }
-body.phone table.fin-fees td:nth-child(5)::before { content: "Paid"; }
-body.phone table.fin-fees td:nth-child(6)::before { content: "Still to pay"; }
-body.phone table.fin-fees td[colspan] { grid-column: 1 / -1; }
-body.phone table.fin-fees tr.fin-st-paid { border-left-color: var(--ok); background: rgba(52, 211, 153, .08); }
-body.phone table.fin-fees td.fin-got, body.phone .fin-sum .fin-got { color: var(--ok); font-weight: 700; }   /* any amount paid: green */
-body.phone table.fin-fees tr.fin-st-unpaid, body.phone table.fin-fees tr.fin-st-partly { border-left-color: var(--danger); background: rgba(248, 113, 113, .08); }
-body.phone table.fin-fees td.fin-owed { color: var(--danger); font-weight: 700; }
+/* Parent fees on the phone: the computer page with its own script (fees.js); the free date and payment type filters
+   need the computer (the copy holds the year, trimester and Show empty pages); the name stays in view while the
+   table scrolls sideways; a tapped amount opens the read-only fee structure in the card pop-up. */
+body.phone #page details[data-keep-open="method"] { display: none; }
+body.phone #page .pf-table th:first-child, body.phone #page .pf-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-1); }
+#card .pf-x { display: none; }   /* the pop-up has its own × */
+#card .pf-card { padding: 0; }
+#card .pf-lines { font-size: .8rem; }
+#card .pf-lines :is(th, td) { padding: 6px 4px; }
+#card .pf-lines .fin-num { white-space: nowrap; }
+#card .pf-imp { white-space: normal; font-size: .64rem; }
+#card .pf-card-head { flex-wrap: wrap; }
+#card .pf-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+#card .pf-lines:not(.pf-pays) :is(th, td):nth-child(5) { display: none; }   /* Exempt: the Left column says it */
 /* Home (director's choice, 2026-11-29: option 2): one tile per section, Finance apart from People and attendance;
    a person's card opens as a pop-up over the page. */
 .ph-brand { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
@@ -86,3 +71,11 @@ body.ph-modal { overflow: hidden; }
 .ph-x { position: absolute; top: 10px; right: 10px; z-index: 1; min-width: 44px; min-height: 44px; }
 #card .pc-back { display: none; }   /* the pop-up closes with × or a tap outside */
 body.phone #page nav.fin-people { display: none; }
+/* The opening animation (splash.js, 2026-12-27): over everything for 2.5 s; a tap skips it after half a second. */
+.ph-splash { position: fixed; inset: 0; z-index: 50; background: radial-gradient(120% 90% at 50% 40%, #0a1a36, #02050c 70%); transition: opacity .25s ease; }
+.ph-splash canvas { width: 100%; height: 100%; display: block; }
+.ph-splash.out { opacity: 0; pointer-events: none; }
+.ph-skip { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; opacity: 0; transition: opacity .3s; }
+.ph-splash.can-skip .ph-skip { opacity: .8; }
+.ph-logo { object-fit: contain; }
+.ph-mark { object-fit: contain; }

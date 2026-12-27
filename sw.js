@@ -1,9 +1,10 @@
-// School Shadow · Finance: keeps the app's own files on the phone so it opens without internet (the data is not here:
+// B.I.S Intelligence on the phone: keeps the app's own files on the phone so it opens without internet (the data is not here:
 // it stays encrypted in the phone's storage, see app.js). VERSION changes with every new build of the site; the files
 // are then fetched fresh (cache: reload), never from the browser's older copy.
-const VERSION = "finance-1795973199";
-const FILES = ["./", "index.html", "app.js", "app.css", "config.js", "css/shadow.css", "css/finance.css", "sprite.svg",
-               "logo.svg", "icon-192.png", "icon-512.png", "icon-180.png", "manifest.webmanifest"];
+const VERSION = "finance-1798360607";
+const FILES = ["./", "index.html", "app.js", "app.css", "splash.js", "fees.js", "config.js", "css/shadow.css",
+               "css/finance.css", "css/fees.css", "sprite.svg", "logo.svg", "crest.png", "icon-192.png", "icon-512.png",
+               "icon-180.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((keys) =>
   Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

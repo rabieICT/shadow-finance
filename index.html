@@ -7,30 +7,34 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#050b18">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Finance">
-  <title>Finance · School Shadow</title>
+  <meta name="apple-mobile-web-app-title" content="B.I.S Intelligence">
+  <title>B.I.S Intelligence</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="css/shadow.css">
   <link rel="stylesheet" href="css/finance.css">
+  <link rel="stylesheet" href="css/fees.css">
   <link rel="stylesheet" href="app.css">
   <script src="config.js" defer></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="splash.js" defer></script>
+  <script src="fees.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body class="fin-viewer fin-ro phone">
+<div id="splash" class="ph-splash" aria-hidden="true"><canvas></canvas><span class="ph-skip">Tap to skip</span></div>
 <section class="ph-screen" id="welcome" hidden>
-  <img class="ph-logo" src="logo.svg" alt="">
-  <h1 class="ph-title">School Shadow</h1>
-  <p class="ph-sub">Finance, people and attendance · read only</p>
+  <img class="ph-logo" src="crest.png" alt="School crest">
+  <h1 class="ph-title">B.I.S Intelligence</h1>
+  <p class="ph-sub">Finance, people, research and documents · read only</p>
   <button class="btn btn-primary ph-wide" type="button" data-signin>Sign in with Google</button>
   <p class="xs dim">Use the Google account of the email the director added. Your copy is downloaded from Google Drive and opened on this phone only.</p>
   <a class="xs dim" href="privacy.html">Privacy</a>
   <label class="xs dim ph-file">Or open a copy file<input type="file" accept=".ssf" data-file></label>
 </section>
 <section class="ph-screen" id="unlock" hidden>
-  <img class="ph-logo" src="logo.svg" alt="">
+  <img class="ph-logo" src="crest.png" alt="School crest">
   <h1 class="ph-title">Phone code</h1>
   <p class="ph-sub">Type the code the director gave you (16 letters and numbers).</p>
   <form data-unlock><input class="ph-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" required>
@@ -41,7 +45,7 @@
   <header class="ph-top">
     <button class="icon-btn" type="button" data-back hidden title="Back"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-chevron-left"></use></svg><span class="sr-only">Back</span></button>
     <b class="grow ph-ttl" data-title hidden></b>
-    <div class="grow ph-brand" data-brand><img class="ph-mark" src="logo.svg" alt=""><div><b data-who></b><br><span class="xs dim" data-made></span></div></div>
+    <div class="grow ph-brand" data-brand><img class="ph-mark" src="crest.png" alt=""><div><b data-who></b><br><span class="xs dim" data-made></span></div></div>
     <button class="icon-btn" type="button" data-signout title="Sign out"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-log-out"></use></svg><span class="sr-only">Sign out</span></button>
   </header>
   <section id="home" class="ph-home" aria-label="Sections"></section>

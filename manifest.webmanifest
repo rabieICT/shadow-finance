@@ -1,7 +1,7 @@
 {
-  "name": "School Shadow · Finance",
-  "short_name": "Finance",
-  "description": "Read-only finance of BIS-Oran and BIS-Algiers.",
+  "name": "B.I.S Intelligence",
+  "short_name": "B.I.S Intelligence",
+  "description": "Read-only finance, people, research and documents of BIS-Oran and BIS-Algiers.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
