@@ -1,7 +1,7 @@
 /* The yearbook (ADR 0012; redesign 2026-12-27): a navy leather book with gold foil, the school crest in a gold
    medallion, a red ribbon, warm paper pages, photographs filling their frames (gold photo corners, no white mat) and a
-   3D page turn with a moving light and shadow. Pure CSS + Web Animations in yearbook.js; no pictures but the crest,
-   no library. The book stays dark in day mode (night-screen). Effects stop with the device's reduced-motion setting
+   page turn by StPageFlip (MIT, static/shadow/vendor/page-flip/); thumbnails, background themes, full screen. No
+   pictures but the crest. The book stays dark in day mode (night-screen). Effects stop with the device's reduced-motion setting
    (or the "Off" choice in the yearbook settings). On a narrow screen the book shows one page (is-single). */
 
 .yb {
@@ -34,23 +34,33 @@ html.yb-lock { overflow: hidden; }
 .yb-nav { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 8px 18px calc(14px + env(safe-area-inset-bottom)); }
 .yb-nav-hint { font-size: .8rem; color: #9aa3bf; }
 
-/* Stage and the book: as big as the window allows, two pages side by side (one on a phone) */
+/* Stage and the book: as big as the window allows, two pages side by side (one on a phone). --yb-chrome = the room the
+   bars take (less in full screen, more with the thumbnails). */
+.yb { --yb-chrome: 140px; }
+.yb.has-thumbs { --yb-chrome: 248px; }
+.yb.is-full { --yb-chrome: 70px; }
+.yb.is-full.has-thumbs { --yb-chrome: 178px; }
+.yb.is-full .yb-nav { display: none; }
 .yb-stage { display: grid; place-items: center; min-height: 0; min-width: 0; perspective: 2400px; perspective-origin: 50% 35%; touch-action: pan-y; }
 .yb-book {
-  --book-h: min(calc(100dvh - 140px), calc((100vw - 72px) / 1.44));
+  --book-h: min(calc(100dvh - var(--yb-chrome)), calc((100vw - 72px) / 1.44));
   --yb-cols: 2; --yb-cell-w: 120px; --yb-cell-h: 180px; --yb-photo-w: 100px; --yb-gap: 10px; --yb-font: 12px;
   position: relative; height: var(--book-h); width: calc(var(--book-h) * 1.44); transform-style: preserve-3d;
   transition: transform 1.4s cubic-bezier(.5, .05, .2, 1);
 }
 .yb-book.is-closed { transform: translateX(-25%); }
-.yb-book.is-closed .yb-left, .yb-book.is-closed .yb-spine, .yb-book.is-closed .yb-corner, .yb-book.is-closed .yb-board-left,
+.yb-book.is-closed .stf__item.--left, .yb-book.is-closed .yb-spine, .yb-book.is-closed .yb-board-left,
 .yb-book.is-closed .yb-ribbon { visibility: hidden; }
-.yb-book.is-opening .yb-left, .yb-book.is-opening .yb-board-left { visibility: visible; animation: yb-appear .7s .55s both; }
+.yb-book.is-closed .yb-pages { pointer-events: none; }
+.yb-book.is-opening .stf__item.--left, .yb-book.is-opening .yb-board-left { visibility: visible; animation: yb-appear .7s .55s both; }
 @keyframes yb-appear { from { opacity: 0; } to { opacity: 1; } }
-/* One page at a time on a narrow screen: the right page fills the width; the left one waits off screen */
-.yb-book.is-single { --book-h: min(calc(100dvh - 150px), calc((100vw - 28px) * 1.38)); --yb-pw: calc(var(--book-h) / 1.38);
-  width: calc(var(--yb-pw) * 2); justify-self: start; transform: translateX(calc((100vw - var(--yb-pw)) / 2 - var(--yb-pw))); transition: none; }
-.yb-book.is-single .yb-left, .yb-book.is-single .yb-board-left, .yb-book.is-single .yb-spine, .yb-book.is-single .yb-corner-prev { visibility: hidden; }
+/* One page at a time on a narrow screen (StPageFlip's portrait mode) */
+.yb-book.is-single { --book-h: min(calc(100dvh - var(--yb-chrome) - 10px), calc((100vw - 28px) * 1.38)); width: calc(var(--book-h) / 1.38); transition: none; }
+.yb-book.is-single.is-closed { transform: none; }
+.yb-book.is-single .yb-board-left, .yb-book.is-single .yb-spine { display: none; }
+.yb-book.is-single .yb-board-right { left: -1.6%; width: auto; border-radius: 6px 10px 10px 6px; }
+.yb-book.is-single .yb-cover { left: -1.6%; width: 103.2%; }
+.yb-book.is-single .yb-ribbon { left: 1.2%; width: 3%; }
 
 /* The hard covers around the pages: navy leather, a little larger than the paper */
 .yb-board { position: absolute; top: -1.8%; bottom: -1.8%; width: 51.6%; z-index: -1; transform: translateZ(-2px);
@@ -62,21 +72,34 @@ html.yb-lock { overflow: hidden; }
 .yb-board-left { left: -1.6%; border-radius: 10px 3px 3px 10px; }
 .yb-board-right { right: -1.6%; border-radius: 3px 10px 10px 3px; }
 
+/* StPageFlip's own rules (its <style> tag is switched off for the CSP; THIRD_PARTY.md) */
+.stf__parent { position: relative; display: block; box-sizing: border-box; transform: translateZ(0); touch-action: pan-y; }
+.stf__wrapper { position: relative; width: 100%; box-sizing: border-box; }
+.stf__block { position: absolute; width: 100%; height: 100%; box-sizing: border-box; perspective: 2000px; }
+.stf__item { display: none; position: absolute; transform-style: preserve-3d; }
+.stf__outerShadow, .stf__innerShadow, .stf__hardShadow, .stf__hardInnerShadow { position: absolute; left: 0; top: 0; }
+.yb-pages, .yb-flip { position: absolute; inset: 0; }
+.yb-flip.is-plain .yb-sheet { position: absolute; top: 0; width: 50%; height: 100%; }
+.yb-flip.is-plain .yb-sheet.--right { left: 50%; }
+.yb-book.is-single .yb-flip.is-plain .yb-sheet { left: 0; width: 100%; }
+
 /* Paper */
-.yb-page, .yb-leaf-face {
-  position: absolute; top: 0; height: 100%; width: 50%; overflow: hidden; color: var(--ink);
+.yb-sheet {
+  overflow: hidden; color: var(--ink); user-select: none; -webkit-user-select: none;
   background:
     radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(150, 120, 70, .14) 100%),
     radial-gradient(circle at 18% 22%, rgba(190, 160, 100, .06), transparent 30%),
     linear-gradient(180deg, #fbf7ee, var(--paper) 50%, #f1e9d6);
 }
-.yb-left { left: 0; border-radius: 4px 1px 1px 4px; box-shadow: -1px 0 0 #e2d7bd, -2px 1px 0 #f1e9d6, -3px 2px 0 #ded2b5, -4px 3px 0 #f0e7d2, -5px 4px 0 #d6c9aa; }
-.yb-right { left: 50%; border-radius: 1px 4px 4px 1px; box-shadow: 1px 0 0 #e2d7bd, 2px 1px 0 #f1e9d6, 3px 2px 0 #ded2b5, 4px 3px 0 #f0e7d2, 5px 4px 0 #d6c9aa; }
+.yb-sheet.--simple.--left { border-radius: 4px 1px 1px 4px; box-shadow: -1px 0 0 #e2d7bd, -2px 1px 0 #f1e9d6, -3px 2px 0 #ded2b5, -4px 3px 0 #f0e7d2, -5px 4px 0 #d6c9aa; }
+.yb-sheet.--simple.--right { border-radius: 1px 4px 4px 1px; box-shadow: 1px 0 0 #e2d7bd, 2px 1px 0 #f1e9d6, 3px 2px 0 #ded2b5, 4px 3px 0 #f0e7d2, 5px 4px 0 #d6c9aa; }
+.yb-probe { position: absolute; top: 0; left: 50%; height: 100%; visibility: hidden; }
+.yb-book.is-single .yb-probe { left: 0; }
 /* the binding: pages darken and curve towards the spine */
-.yb-left::after, .yb-right::after, .yb-leaf-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.yb-left::after, .is-forward .yb-leaf-back::after, .is-back .yb-leaf-front::after { background: linear-gradient(270deg, rgba(40, 30, 14, .34), rgba(40, 30, 14, .1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
-.yb-right::after, .is-forward .yb-leaf-front::after, .is-back .yb-leaf-back::after { background: linear-gradient(90deg, rgba(40, 30, 14, .34), rgba(40, 30, 14, .1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
-.yb-book.is-single .yb-right::after { background: linear-gradient(90deg, rgba(40, 30, 14, .22), transparent 6%); }
+.yb-sheet::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.yb-sheet.--left::after { background: linear-gradient(270deg, rgba(40, 30, 14, .34), rgba(40, 30, 14, .1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
+.yb-sheet.--right::after { background: linear-gradient(90deg, rgba(40, 30, 14, .34), rgba(40, 30, 14, .1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
+.yb-book.is-single .yb-sheet::after { background: linear-gradient(90deg, rgba(40, 30, 14, .22), transparent 6%); }
 .yb-spine { position: absolute; top: 0; bottom: 0; left: 50%; width: 3%; transform: translateX(-50%); pointer-events: none; z-index: 2;
   background: linear-gradient(90deg, transparent, rgba(20, 16, 8, .28) 42%, rgba(20, 16, 8, .45) 50%, rgba(20, 16, 8, .28) 58%, transparent); }
 /* the ribbon bookmark, hanging below the book */
@@ -85,13 +108,9 @@ html.yb-lock { overflow: hidden; }
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 96.5%, 0 100%); box-shadow: 0 2px 4px rgba(0, 0, 0, .3); filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .35)); }
 
 /* Page content: running head, the photo grid, page number. Wider margin on the binding side. */
-.yb-page-inner { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5% 6% 3.4% 6%; }
-.yb-left .yb-page-inner, .is-forward .yb-leaf-back .yb-page-inner, .is-back .yb-leaf-front .yb-page-inner { padding-right: 8.5%; }
-.yb-right .yb-page-inner, .is-forward .yb-leaf-front .yb-page-inner, .is-back .yb-leaf-back .yb-page-inner { padding-left: 8.5%; }
-.yb-book.is-single .yb-right .yb-page-inner { padding-left: 7%; }
-.yb-page-inner.is-probe { visibility: hidden; }
-/* the endpaper before the first page (one-page mode): navy marbling */
-.yb-page-inner.is-endpaper { background: radial-gradient(circle at 30% 30%, rgba(230, 196, 115, .2), transparent 25%), repeating-linear-gradient(115deg, #1a2a52 0 6px, #22366a 6px 9px, #182647 9px 15px); }
+.yb-page-inner { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 5% 8.5% 3.4% 6%; }
+.yb-sheet.--right .yb-page-inner, .yb-probe .yb-page-inner { padding-left: 8.5%; padding-right: 6%; }
+.yb-book.is-single .yb-page-inner { padding-left: 7%; padding-right: 6%; }
 .yb-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 6px; margin-bottom: 2.4%;
   border-bottom: 1px solid rgba(160, 122, 44, .5); font-size: clamp(9px, calc(var(--book-h) * .016), 13px); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
 .yb-head span:first-child, .yb-head span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -122,32 +141,6 @@ html.yb-lock { overflow: hidden; }
 .yb-book[data-captions="none"] .yb-slot { justify-content: center; }
 .yb-finis, .yb-nothing { align-self: center; margin: auto; font-size: clamp(12px, calc(var(--book-h) * .028), 22px); color: var(--ink-soft); letter-spacing: .3em; font-style: italic; }
 .yb-nothing { letter-spacing: .02em; text-align: center; }
-
-/* Page corners: click to turn (the corner lifts a little on hover) */
-.yb-corner { position: absolute; bottom: 0; width: 9%; aspect-ratio: 1; z-index: 4; padding: 0; border: 0; background: none; cursor: pointer; }
-.yb-corner-prev { left: 0; }
-.yb-corner-next { right: 0; }
-.yb-corner::before { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .25s, transform .3s cubic-bezier(.3, .7, .2, 1); }
-.yb-corner-next::before { background: linear-gradient(315deg, #0a1124 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(0, 0, 0, .2) 66%, transparent 72%); transform-origin: 100% 100%; transform: scale(.5); }
-.yb-corner-prev::before { background: linear-gradient(45deg, #0a1124 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(0, 0, 0, .2) 66%, transparent 72%); transform-origin: 0 100%; transform: scale(.5); }
-.yb-corner:hover:not(:disabled)::before, .yb-corner:focus-visible::before { opacity: 1; transform: scale(1); }
-.yb-corner:disabled { cursor: default; }
-
-/* The turning leaf: a shade for the bend, a light that sweeps across it, a shadow on the page below */
-.yb-leaf { position: absolute; top: 0; width: 50%; height: 100%; z-index: 6; transform-style: preserve-3d; pointer-events: none; }
-.yb-leaf.is-forward { left: 50%; transform-origin: 0 50%; }
-.yb-leaf.is-back { left: 0; transform-origin: 100% 50%; }
-.yb-leaf-face { left: 0; width: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 24px rgba(0, 0, 0, .25); }
-.yb-leaf-back { transform: rotateY(180deg); }
-.yb-shade, .yb-gloss { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 3; }
-.is-forward .yb-leaf-front .yb-shade, .is-back .yb-leaf-back .yb-shade { background: linear-gradient(90deg, rgba(10, 8, 4, .6), rgba(10, 8, 4, .12) 55%, rgba(255, 250, 235, .3)); }
-.is-forward .yb-leaf-back .yb-shade, .is-back .yb-leaf-front .yb-shade { background: linear-gradient(270deg, rgba(10, 8, 4, .6), rgba(10, 8, 4, .12) 55%, rgba(255, 250, 235, .25)); }
-.yb-gloss { inset: 0 -40%; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .55) 48%, rgba(255, 248, 225, .2) 52%, transparent 62%); mix-blend-mode: soft-light; }
-.yb-under-shade, .yb-cast { position: absolute; top: 0; width: 50%; height: 100%; z-index: 5; pointer-events: none; }
-.yb-under-shade.on-right { left: 50%; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(10, 8, 4, .55), rgba(10, 8, 4, .15) 40%, transparent 80%); }
-.yb-under-shade.on-left { left: 0; transform-origin: 100% 50%; background: linear-gradient(270deg, rgba(10, 8, 4, .55), rgba(10, 8, 4, .15) 40%, transparent 80%); }
-.yb-cast.on-left { left: 0; transform-origin: 100% 50%; background: linear-gradient(270deg, rgba(10, 8, 4, .5), transparent 70%); }
-.yb-cast.on-right { left: 50%; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(10, 8, 4, .5), transparent 70%); }
 
 /* ---------- The cover: navy leather, gold foil frame, the crest in a gold medallion ---------- */
 .yb-cover { position: absolute; top: -1.8%; left: 50%; width: 51.6%; height: 103.6%; z-index: 8; padding: 0; border: 0; background: none; cursor: pointer;
@@ -204,6 +197,39 @@ html.yb-lock { overflow: hidden; }
   opacity: 0; animation: yb-float 8s ease-in-out infinite; }
 @keyframes yb-float { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 30% { opacity: .9; } 70% { opacity: .5; } 100% { opacity: 0; transform: translateY(-46px) scale(1.1); } }
 
+/* ---------- Thumbnails: a strip of every page above the bottom bar; the current one in gold ---------- */
+.yb-thumbs { position: relative; z-index: 25; min-width: 0; padding: 6px 12px 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.yb-thumbs[hidden] { display: none; }
+.yb-thumbs-list { display: flex; gap: 10px; width: max-content; margin: 0 auto; }
+.yb-thumb { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border: 1px solid transparent; border-radius: 8px;
+  background: none; color: #d8c49a; cursor: pointer; font-size: .72rem; font-variant-numeric: oldstyle-nums; }
+.yb-thumb:hover { border-color: rgba(230, 196, 115, .45); }
+.yb-thumb[aria-current="page"] { border-color: var(--gold); background: rgba(230, 196, 115, .16); color: #fff3d0; }
+.yb-thumb-pages { display: flex; gap: 1px; box-shadow: 0 4px 10px rgba(0, 0, 0, .45); }
+.yb-mini { --yb-mini-cols: 2; display: grid; grid-template-columns: repeat(var(--yb-mini-cols), 1fr); align-content: center; gap: 2px;
+  width: 52px; height: 72px; padding: 5px 4px; box-sizing: border-box; overflow: hidden; background: linear-gradient(180deg, #fbf7ee, #f1e9d6); }
+.yb-mini-cell { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 1px; background: #1c2b55; color: #e6c473; font-size: 6px; }
+.yb-mini-cell img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; display: block; }
+
+/* ---------- Background themes (Settings → Background; saved on the device) ---------- */
+.yb[data-theme="wood"] { background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255, 210, 150, .22), transparent 70%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 9px, rgba(255, 220, 170, .05) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(88deg, rgba(60, 25, 5, .18) 0 1px, transparent 1px 41px),
+    linear-gradient(180deg, #4a2a14, #6b3f1f 45%, #3a200e); }
+.yb[data-theme="green"] { background:
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(150, 210, 160, .20), transparent 70%),
+    repeating-radial-gradient(circle at 40% 30%, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0b2a1c, #134430 50%, #071a11); }
+.yb[data-theme="light"] { color: #3a3242; background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, #ffffff, transparent 72%),
+    linear-gradient(180deg, #e9e3d6, #f4efe5 50%, #ddd5c4); }
+.yb[data-theme="light"] .yb-bar-title, .yb[data-theme="light"] .yb-settings h2 { color: #7a5a1c; }
+.yb[data-theme="light"] .yb-bar-pages, .yb[data-theme="light"] .yb-thumb { color: #5b4a2a; }
+.yb[data-theme="light"] .yb-nav-hint { color: #6b6578; }
+.yb[data-theme="light"] .yb-thumb[aria-current="page"] { color: #3a2a0a; background: rgba(160, 122, 44, .18); border-color: #a07a2c; }
+.yb[data-theme="light"] .yb-board { box-shadow: 0 24px 50px rgba(60, 40, 10, .35), 0 0 0 1px #0a1022, inset 0 0 0 2px rgba(230, 196, 115, .22); }
+
 /* ---------- Settings ---------- */
 .yb-settings { position: absolute; top: 58px; right: 18px; z-index: 20; width: min(340px, calc(100vw - 36px)); max-height: calc(100% - 130px); overflow: auto;
   padding: 16px 18px; border: 1px solid rgba(230, 196, 115, .45); border-radius: 14px; background: rgba(10, 17, 38, .97); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
@@ -231,7 +257,7 @@ html.yb-lock { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .yb-book { transition: none; }
-  .yb-medal, .yb-foil, .yb-particles i, .yb-cover-hint, .yb-book.is-opening .yb-left, .yb-book.is-opening .yb-board-left { animation: none; }
+  .yb-medal, .yb-foil, .yb-particles i, .yb-cover-hint, .yb-book.is-opening .stf__item.--left, .yb-book.is-opening .yb-board-left { animation: none; }
   .yb-particles i { opacity: .5; }
 }
 
@@ -247,28 +273,17 @@ html.yb-lock { overflow: hidden; }
 :root[data-mode="light"] .yb-board:not(.night-screen, .night-screen *) { background: radial-gradient(ellipse at 30% 20%, rgba(140, 170, 240, .10), transparent 60%),
     repeating-radial-gradient(circle at 23% 31%, rgba(15, 23, 42, 0.045) 0 1px, transparent 1px 3px),
     linear-gradient(135deg, #dee5f5, #e6ebf8 55%, #e2e7f6); box-shadow: 0 30px 70px rgba(15, 30, 60, 0.165), 0 0 0 1px rgba(15, 30, 60, 0.22), inset 0 0 0 2px rgba(230, 196, 115, 0.121); }
-:root[data-mode="light"] .yb-left:not(.night-screen, .night-screen *) { box-shadow: -1px 0 0 rgba(226, 215, 189, 0.55), -2px 1px 0 rgba(241, 233, 214, 0.55), -3px 2px 0 rgba(222, 210, 181, 0.55), -4px 3px 0 rgba(240, 231, 210, 0.55), -5px 4px 0 rgba(214, 201, 170, 0.55); }
-:root[data-mode="light"] .yb-right:not(.night-screen, .night-screen *) { box-shadow: 1px 0 0 rgba(226, 215, 189, 0.55), 2px 1px 0 rgba(241, 233, 214, 0.55), 3px 2px 0 rgba(222, 210, 181, 0.55), 4px 3px 0 rgba(240, 231, 210, 0.55), 5px 4px 0 rgba(214, 201, 170, 0.55); }
-:root[data-mode="light"] .yb-left:not(.night-screen, .night-screen *)::after, :root[data-mode="light"] .is-forward .yb-leaf-back:not(.night-screen, .night-screen *)::after, :root[data-mode="light"] .is-back .yb-leaf-front:not(.night-screen, .night-screen *)::after { background: linear-gradient(270deg, rgba(248, 243, 236, 0.6), rgba(248, 243, 236, 0.6) 4%, rgba(15, 30, 60, 0.12) 7%, transparent 14%); }
-:root[data-mode="light"] .yb-right:not(.night-screen, .night-screen *)::after, :root[data-mode="light"] .is-forward .yb-leaf-front:not(.night-screen, .night-screen *)::after, :root[data-mode="light"] .is-back .yb-leaf-back:not(.night-screen, .night-screen *)::after { background: linear-gradient(90deg, rgba(248, 243, 236, 0.6), rgba(248, 243, 236, 0.6) 4%, rgba(15, 30, 60, 0.12) 7%, transparent 14%); }
-:root[data-mode="light"] .yb-book.is-single .yb-right:not(.night-screen, .night-screen *)::after { background: linear-gradient(90deg, rgba(248, 243, 236, 0.6), transparent 6%); }
+:root[data-mode="light"] .yb-sheet.--simple.--left:not(.night-screen, .night-screen *) { box-shadow: -1px 0 0 rgba(226, 215, 189, 0.55), -2px 1px 0 rgba(241, 233, 214, 0.55), -3px 2px 0 rgba(222, 210, 181, 0.55), -4px 3px 0 rgba(240, 231, 210, 0.55), -5px 4px 0 rgba(214, 201, 170, 0.55); }
+:root[data-mode="light"] .yb-sheet.--simple.--right:not(.night-screen, .night-screen *) { box-shadow: 1px 0 0 rgba(226, 215, 189, 0.55), 2px 1px 0 rgba(241, 233, 214, 0.55), 3px 2px 0 rgba(222, 210, 181, 0.55), 4px 3px 0 rgba(240, 231, 210, 0.55), 5px 4px 0 rgba(214, 201, 170, 0.55); }
+:root[data-mode="light"] .yb-sheet.--left:not(.night-screen, .night-screen *)::after { background: linear-gradient(270deg, rgba(248, 243, 236, 0.6), rgba(248, 243, 236, 0.6) 4%, rgba(15, 30, 60, 0.12) 7%, transparent 14%); }
+:root[data-mode="light"] .yb-sheet.--right:not(.night-screen, .night-screen *)::after { background: linear-gradient(90deg, rgba(248, 243, 236, 0.6), rgba(248, 243, 236, 0.6) 4%, rgba(15, 30, 60, 0.12) 7%, transparent 14%); }
+:root[data-mode="light"] .yb-book.is-single .yb-sheet:not(.night-screen, .night-screen *)::after { background: linear-gradient(90deg, rgba(248, 243, 236, 0.6), transparent 6%); }
 :root[data-mode="light"] .yb-spine:not(.night-screen, .night-screen *) { background: linear-gradient(90deg, transparent, rgba(249, 247, 241, 0.6) 42%, rgba(249, 247, 241, 0.6) 50%, rgba(249, 247, 241, 0.6) 58%, transparent); }
 :root[data-mode="light"] .yb-ribbon:not(.night-screen, .night-screen *) { box-shadow: 0 2px 4px rgba(15, 30, 60, 0.066); filter: drop-shadow(1px 2px 2px rgba(15, 30, 60, 0.077)); }
-:root[data-mode="light"] .yb-page-inner.is-endpaper:not(.night-screen, .night-screen *) { background: radial-gradient(circle at 30% 30%, rgba(230, 196, 115, .2), transparent 25%), repeating-linear-gradient(115deg, #e1e7f5 0 6px, #22366a 6px 9px, #e4e9f6 9px 15px); }
 :root[data-mode="light"] .yb-frame:not(.night-screen, .night-screen *) { background: linear-gradient(160deg, #23345f, #e7ecf7); box-shadow: 0 0 0 1px rgba(160, 122, 44, 0.385), 0 1px 2px rgba(15, 30, 60, 0.077), 0 8px 16px -6px rgba(15, 30, 60, 0.121); }
 :root[data-mode="light"] .yb-frame:hover:not(.night-screen, .night-screen *) { box-shadow: 0 0 0 1px var(--gold), 0 3px 6px rgba(15, 30, 60, 0.066), 0 14px 22px -8px rgba(15, 30, 60, 0.132); }
 :root[data-mode="light"] .yb-initials:not(.night-screen, .night-screen *) { color: rgba(138, 105, 25, 0.8); }
 :root[data-mode="light"] .yb-nophoto:not(.night-screen, .night-screen *) { color: rgba(129, 102, 34, 0.7); }
-:root[data-mode="light"] .yb-corner-next:not(.night-screen, .night-screen *)::before { background: linear-gradient(315deg, #ecf0fa 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(15, 23, 42, 0.09) 66%, transparent 72%); }
-:root[data-mode="light"] .yb-corner-prev:not(.night-screen, .night-screen *)::before { background: linear-gradient(45deg, #ecf0fa 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(15, 23, 42, 0.09) 66%, transparent 72%); }
-:root[data-mode="light"] .yb-leaf-face:not(.night-screen, .night-screen *) { box-shadow: 0 0 24px rgba(15, 30, 60, 0.055); }
-:root[data-mode="light"] .is-forward .yb-leaf-front .yb-shade:not(.night-screen, .night-screen *), :root[data-mode="light"] .is-back .yb-leaf-back .yb-shade:not(.night-screen, .night-screen *) { background: linear-gradient(90deg, rgba(15, 23, 42, 0.27), rgba(15, 23, 42, 0.054) 55%, rgba(255, 250, 235, .3)); }
-:root[data-mode="light"] .is-forward .yb-leaf-back .yb-shade:not(.night-screen, .night-screen *), :root[data-mode="light"] .is-back .yb-leaf-front .yb-shade:not(.night-screen, .night-screen *) { background: linear-gradient(270deg, rgba(15, 23, 42, 0.27), rgba(15, 23, 42, 0.054) 55%, rgba(15, 30, 60, 0.25)); }
-:root[data-mode="light"] .yb-gloss:not(.night-screen, .night-screen *) { background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .55) 48%, rgba(15, 30, 60, 0.2) 52%, transparent 62%); }
-:root[data-mode="light"] .yb-under-shade.on-right:not(.night-screen, .night-screen *) { background: linear-gradient(90deg, rgba(15, 23, 42, 0.248), rgba(15, 23, 42, 0.068) 40%, transparent 80%); }
-:root[data-mode="light"] .yb-under-shade.on-left:not(.night-screen, .night-screen *) { background: linear-gradient(270deg, rgba(15, 23, 42, 0.248), rgba(15, 23, 42, 0.068) 40%, transparent 80%); }
-:root[data-mode="light"] .yb-cast.on-left:not(.night-screen, .night-screen *) { background: linear-gradient(270deg, rgba(15, 23, 42, 0.225), transparent 70%); }
-:root[data-mode="light"] .yb-cast.on-right:not(.night-screen, .night-screen *) { background: linear-gradient(90deg, rgba(15, 23, 42, 0.225), transparent 70%); }
 :root[data-mode="light"] .yb-cover-front:not(.night-screen, .night-screen *) { background: radial-gradient(ellipse at 30% 16%, rgba(170, 195, 255, .16), transparent 55%),
     radial-gradient(ellipse at 70% 95%, rgba(15, 23, 42, 0.248), transparent 60%),
     repeating-radial-gradient(circle at 23% 31%, rgba(15, 23, 42, 0.041) 0 1px, transparent 1px 3px),
@@ -286,6 +301,18 @@ html.yb-lock { overflow: hidden; }
 :root[data-mode="light"] .yb-cover-who:not(.night-screen, .night-screen *) { color: #7f6325; }
 :root[data-mode="light"] .yb-cover-hint:not(.night-screen, .night-screen *) { color: rgba(139, 106, 25, 0.7); }
 :root[data-mode="light"] .yb-particles i:not(.night-screen, .night-screen *) { box-shadow: 0 0 6px 2px rgba(255, 210, 110, 0.303); }
+:root[data-mode="light"] .yb-thumb:not(.night-screen, .night-screen *) { color: #604d25; }
+:root[data-mode="light"] .yb-thumb[aria-current="page"]:not(.night-screen, .night-screen *) { color: #2c2511; }
+:root[data-mode="light"] .yb-thumb-pages:not(.night-screen, .night-screen *) { box-shadow: 0 4px 10px rgba(15, 30, 60, 0.099); }
+:root[data-mode="light"] .yb-mini-cell:not(.night-screen, .night-screen *) { background: #e0e6f5; color: #8a6919; }
+:root[data-mode="light"] .yb[data-theme="wood"]:not(.night-screen, .night-screen *) { background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255, 210, 150, .22), transparent 70%),
+    repeating-linear-gradient(92deg, rgba(15, 23, 42, 0.045) 0 2px, transparent 2px 9px, rgba(255, 220, 170, .05) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(88deg, rgba(248, 238, 233, 0.6) 0 1px, transparent 1px 41px),
+    linear-gradient(180deg, #f7ebe3, #6b3f1f 45%, #f8eee7); }
+:root[data-mode="light"] .yb[data-theme="green"]:not(.night-screen, .night-screen *) { background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(150, 210, 160, .20), transparent 70%),
+    repeating-radial-gradient(circle at 40% 30%, rgba(15, 23, 42, 0.027) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #ebf9f3, #e4f7ef 50%, #effaf5); }
+:root[data-mode="light"] .yb[data-theme="light"] .yb-board:not(.night-screen, .night-screen *) { box-shadow: 0 24px 50px rgba(15, 30, 60, 0.077), 0 0 0 1px rgba(15, 30, 60, 0.22), inset 0 0 0 2px rgba(230, 196, 115, 0.121); }
 :root[data-mode="light"] .yb-settings:not(.night-screen, .night-screen *) { background: rgba(236, 239, 249, 0.97); box-shadow: 0 20px 60px rgba(15, 30, 60, 0.132); }
 :root[data-mode="light"] .yb-settings legend:not(.night-screen, .night-screen *) { color: #212639; }
 :root[data-mode="light"] .yb-choices span:not(.night-screen, .night-screen *) { color: #47391b; }
@@ -301,20 +328,11 @@ html.yb-lock { overflow: hidden; }
 :root[data-skin="midnight"] .yb-board { background: radial-gradient(ellipse at 30% 20%, rgba(140, 170, 240, .10), transparent 60%),
     repeating-radial-gradient(circle at 23% 31%, rgba(0, 0, 0, .10) 0 1px, transparent 1px 3px),
     linear-gradient(135deg, #1b2d5c, #203879 55%, #213a78); }
-:root[data-skin="midnight"] .yb-left::after, :root[data-skin="midnight"] .is-forward .yb-leaf-back::after, :root[data-skin="midnight"] .is-back .yb-leaf-front::after { background: linear-gradient(270deg, rgba(92, 69, 32, 0.34), rgba(92, 69, 32, 0.1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
-:root[data-skin="midnight"] .yb-right::after, :root[data-skin="midnight"] .is-forward .yb-leaf-front::after, :root[data-skin="midnight"] .is-back .yb-leaf-back::after { background: linear-gradient(90deg, rgba(92, 69, 32, 0.34), rgba(92, 69, 32, 0.1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
-:root[data-skin="midnight"] .yb-book.is-single .yb-right::after { background: linear-gradient(90deg, rgba(92, 69, 32, 0.22), transparent 6%); }
+:root[data-skin="midnight"] .yb-sheet.--left::after { background: linear-gradient(270deg, rgba(92, 69, 32, 0.34), rgba(92, 69, 32, 0.1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
+:root[data-skin="midnight"] .yb-sheet.--right::after { background: linear-gradient(90deg, rgba(92, 69, 32, 0.34), rgba(92, 69, 32, 0.1) 4%, rgba(255, 255, 255, .12) 7%, transparent 14%); }
+:root[data-skin="midnight"] .yb-book.is-single .yb-sheet::after { background: linear-gradient(90deg, rgba(92, 69, 32, 0.22), transparent 6%); }
 :root[data-skin="midnight"] .yb-spine { background: linear-gradient(90deg, transparent, rgba(59, 47, 24, 0.28) 42%, rgba(59, 47, 24, 0.45) 50%, rgba(59, 47, 24, 0.28) 58%, transparent); }
-:root[data-skin="midnight"] .yb-page-inner.is-endpaper { background: radial-gradient(circle at 30% 30%, rgba(230, 196, 115, .2), transparent 25%), repeating-linear-gradient(115deg, #1a2a52 0 6px, #22366a 6px 9px, #273d72 9px 15px); }
 :root[data-skin="midnight"] .yb-frame { background: linear-gradient(160deg, #23345f, #253a74); }
-:root[data-skin="midnight"] .yb-corner-next::before { background: linear-gradient(315deg, #182958 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(0, 0, 0, .2) 66%, transparent 72%); }
-:root[data-skin="midnight"] .yb-corner-prev::before { background: linear-gradient(45deg, #182958 49%, #e8dcc0 50%, #fbf6ea 64%, rgba(0, 0, 0, .2) 66%, transparent 72%); }
-:root[data-skin="midnight"] .is-forward .yb-leaf-front .yb-shade, :root[data-skin="midnight"] .is-back .yb-leaf-back .yb-shade { background: linear-gradient(90deg, rgba(43, 35, 17, 0.6), rgba(43, 35, 17, 0.12) 55%, rgba(255, 250, 235, .3)); }
-:root[data-skin="midnight"] .is-forward .yb-leaf-back .yb-shade, :root[data-skin="midnight"] .is-back .yb-leaf-front .yb-shade { background: linear-gradient(270deg, rgba(43, 35, 17, 0.6), rgba(43, 35, 17, 0.12) 55%, rgba(255, 250, 235, .25)); }
-:root[data-skin="midnight"] .yb-under-shade.on-right { background: linear-gradient(90deg, rgba(43, 35, 17, 0.55), rgba(43, 35, 17, 0.15) 40%, transparent 80%); }
-:root[data-skin="midnight"] .yb-under-shade.on-left { background: linear-gradient(270deg, rgba(43, 35, 17, 0.55), rgba(43, 35, 17, 0.15) 40%, transparent 80%); }
-:root[data-skin="midnight"] .yb-cast.on-left { background: linear-gradient(270deg, rgba(43, 35, 17, 0.5), transparent 70%); }
-:root[data-skin="midnight"] .yb-cast.on-right { background: linear-gradient(90deg, rgba(43, 35, 17, 0.5), transparent 70%); }
 :root[data-skin="midnight"] .yb-cover-front { background: radial-gradient(ellipse at 30% 16%, rgba(170, 195, 255, .16), transparent 55%),
     radial-gradient(ellipse at 70% 95%, rgba(0, 0, 0, .55), transparent 60%),
     repeating-radial-gradient(circle at 23% 31%, rgba(0, 0, 0, .09) 0 1px, transparent 1px 3px),
@@ -323,6 +341,13 @@ html.yb-lock { overflow: hidden; }
 :root[data-skin="midnight"] .yb-cover-back { background: radial-gradient(circle at 22% 28%, rgba(230, 196, 115, .22), transparent 18%),
     radial-gradient(circle at 70% 62%, rgba(192, 38, 59, .22), transparent 22%),
     repeating-linear-gradient(115deg, #1a2a52 0 6px, #22366a 6px 9px, #273d72 9px 15px); }
+:root[data-skin="midnight"] .yb[data-theme="wood"] { background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255, 210, 150, .22), transparent 70%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 9px, rgba(255, 220, 170, .05) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(88deg, rgba(115, 59, 27, 0.18) 0 1px, transparent 1px 41px),
+    linear-gradient(180deg, #784421, #6b3f1f 45%, #7b441e); }
+:root[data-skin="midnight"] .yb[data-theme="green"] { background: radial-gradient(ellipse 70% 55% at 50% 45%, rgba(150, 210, 160, .20), transparent 70%),
+    repeating-radial-gradient(circle at 40% 30%, rgba(0, 0, 0, .06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #1a6241, #217854 50%, #13482f); }
 :root[data-skin="midnight"] .yb-settings { background: rgba(24, 41, 91, 0.97); }
 :root[data-skin="midnight"] .yb-select select { background: #21356a; }
 /* ==== End of generated colours ==== */

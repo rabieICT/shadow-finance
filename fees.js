@@ -1,7 +1,8 @@
 /* Parent fees page (director's design V1, 2026-12-04): fee columns shown by tick box (and the extra columns Ref,
    parent email and phone, note: 2026-12-24), status filter with counts, class and name filter, the balance of each row
    from the ticked fees, the totals line of the rows shown, the Excel link (the table as shown), the recap by fee
-   (7 views), and the fee structure pop-up. Ticks and the recap view are remembered in this browser. No inline styles (CSP): sizes are set here.
+   (7 views), and the fee structure pop-up. Fee presets (2026-12-27): the Special pricing filter and the label next to
+   a name that opens the preset menu; column headers sort the table (Class = the usual order). Ticks and the recap view are remembered in this browser. No inline styles (CSP): sizes are set here.
    The phone app runs it too (finance/phone_site/app.js), each time the page is shown, with its own card pop-up (openCard). */
 window.shadowFees = (page, openCard) => {
   const $$ = (sel, el = page) => [...el.querySelectorAll(sel)];
@@ -10,6 +11,8 @@ window.shadowFees = (page, openCard) => {
   const WORST = ["late", "soon", "notdue", "paid"], EXTRA = ["ref", "email", "phone", "note"];
   const COLS = "shadow-fees-cols", VIEW = "shadow-fees-view";
   let status = "";
+  const preTicks = $$("[data-pp-f]");
+  const preOn = () => new Set(preTicks.filter((t) => t.checked).map((t) => t.value));
 
   // ── tick boxes: which columns are shown ──
   const ticks = $$("[data-col]");
@@ -23,7 +26,8 @@ window.shadowFees = (page, openCard) => {
     const cols = shownCols();
     $$("[data-c]").forEach((el) => el.classList.toggle("pf-hide", !cols.includes(el.dataset.c)));
     const klass = page.querySelector("[data-klass]").value, q = page.querySelector("[data-q]").value.trim().toLowerCase();
-    const counts = { "": 0, paid: 0, soon: 0, late: 0, off: 0, left: 0, nl: 0 };   // off = exempt (2026-12-24)
+    const counts = { "": 0, paid: 0, soon: 0, late: 0, off: 0, left: 0, nl: 0, pre: 0 };   // off = exempt (2026-12-24)
+    const pre = preOn();
     let shown = 0;
     for (const row of $$("[data-row]")) {
       const cells = $$("[data-cell]", row).filter((c) => cols.includes(c.dataset.c) && c.dataset.st !== "na");
@@ -36,8 +40,8 @@ window.shadowFees = (page, openCard) => {
       bal.innerHTML = quiet ? `<b class="pf-b-${st}">${row.dataset.off || "Exempt"}</b>` : left <= 0 ? '<b class="pf-b-paid">✓ 0</b>'
         : `<b class="pf-b-${st}">${fmt(left)}</b>`;
       const match = (!klass || row.dataset.klass === klass) && (!q || row.dataset.name.includes(q));
-      if (match) { counts[""] += 1; if (st in counts) counts[st] += 1; }
-      const on = match && (!status || st === status);
+      if (match) { counts[""] += 1; if (st in counts) counts[st] += 1; if (row.dataset.pre) counts.pre += 1; }
+      const on = match && (!status || st === status) && (!pre.size || pre.has(row.dataset.pre));
       row.hidden = !on;
       shown += on;
     }
@@ -58,7 +62,7 @@ window.shadowFees = (page, openCard) => {
     const link = page.querySelector("[data-export-link]");
     if (link) {
       link.dataset.base ??= link.getAttribute("href");
-      link.href = `${link.dataset.base}&${new URLSearchParams({ cols: cols.join(","), klass, q, st: status })}`;
+      link.href = `${link.dataset.base}&${new URLSearchParams({ cols: cols.join(","), klass, q, st: status, pre: [...pre].join(",") })}`;
     }
     drawRecap();
   }
@@ -67,9 +71,76 @@ window.shadowFees = (page, openCard) => {
   page.querySelector("[data-q]").addEventListener("input", apply);
   $$("[data-st]").filter((b) => b.classList.contains("pf-lg")).forEach((b) => b.addEventListener("click", () => {
     status = b.dataset.st;
+    if (!status) preTicks.forEach((t) => { t.checked = false; });   // Show all clears Special pricing too
     $$(".pf-lg").forEach((x) => x.classList.toggle("on", x === b));
+    page.querySelector(".pp-filter")?.classList.toggle("on", preOn().size > 0);
     apply();
   }));
+  preTicks.forEach((t) => t.addEventListener("change", () => {
+    page.querySelector(".pp-filter").classList.toggle("on", preOn().size > 0);
+    apply();
+  }));
+
+  // ── column headers sort the rows: numbers high to low, words A to Z, the same header again = the other way;
+  // Class = back to the usual order (the order of the page) ──
+  const body = page.querySelector(".pf-table tbody"), none = page.querySelector("[data-none]");
+  $$("[data-row]").forEach((r, i) => { r.dataset.i = i; });
+  const heads = $$("[data-sorts] > th");
+  const valueOf = (row, i, kind) => {
+    const td = row.children[i];
+    if (kind === "text") return (td?.textContent || "").trim().toLowerCase();
+    if (td?.hasAttribute("data-bal")) return Number(row.dataset.balv) || 0;
+    return td && td.dataset.v !== undefined ? Number(td.dataset.v) || 0 : -Infinity;   // "—" goes last
+  };
+  heads.forEach((th, i) => th.addEventListener("click", () => {
+    const kind = th.dataset.sort, rows = $$("[data-row]");
+    const dir = kind === "class" ? "" : th.dataset.dir === "down" ? "up" : "down";
+    heads.forEach((h) => { delete h.dataset.dir; });
+    if (dir) th.dataset.dir = dir;
+    const sign = dir === "up" ? -1 : 1;
+    rows.sort((a, b) => {
+      if (kind === "class") return a.dataset.i - b.dataset.i;
+      const x = valueOf(a, i, kind), y = valueOf(b, i, kind);
+      if (kind === "text") {   // A to Z (empty last), then the usual order
+        if (!x !== !y) return x ? -1 : 1;
+        return sign * x.localeCompare(y, "fr") || a.dataset.i - b.dataset.i;
+      }
+      return sign * (y - x) || a.dataset.i - b.dataset.i;   // high to low
+    });
+    rows.forEach((r) => body.insertBefore(r, none));
+  }));
+
+  // ── the label next to a name: the payment preset menu (only what is due changes; payments are never touched) ──
+  const menu = document.querySelector("[data-pp-menu]");
+  if (menu) {
+    let code = "";
+    page.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-pp-set]");
+      if (!chip) return;
+      e.stopPropagation();
+      code = chip.dataset.ppSet;
+      menu.querySelectorAll("[data-pre]").forEach((b) => b.classList.toggle("on", b.dataset.pre === chip.dataset.now));
+      const r = chip.getBoundingClientRect();
+      menu.style.left = `${Math.min(r.left, innerWidth - 230)}px`;
+      menu.style.top = `${r.bottom + 4}px`;
+      menu.hidden = false;
+      menu.querySelector("button.on, button")?.focus();
+    });
+    document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.hidden = true; });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.hidden = true; });
+    addEventListener("scroll", () => { menu.hidden = true; }, { passive: true });
+    menu.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-pre]");
+      if (!b) return;
+      const data = new FormData();
+      data.append("code", code);
+      data.append("preset", b.dataset.pre);
+      data.append("csrfmiddlewaretoken", menu.querySelector("[name=csrfmiddlewaretoken]").value);
+      const res = await fetch(menu.dataset.url, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } });
+      if (res.ok) location.reload();
+      else { menu.querySelector("p").textContent = "Could not change the preset."; }
+    });
+  }
 
   // ── recap by fee ──
   const recapBox = page.querySelector("[data-recap]");

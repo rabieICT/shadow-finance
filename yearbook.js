@@ -2,13 +2,15 @@
    Pages are cut from one fixed order (people n·k … n·k+n−1 on page k), so turning pages can never repeat or skip
    anyone. Two sources: the ID Photos page fetches 48 people at a time from its API; the read-only Yearbook (finance,
    also in the phone app) gives the whole list at once (`list`). On a narrow screen (a phone held upright) the book
-   shows one page at a time. The page turn is one CSS 3D leaf animated with the Web Animations API (no library): it
-   lifts, bends, catches a moving light and throws its shadow on the page below; a swipe turns too. "Off" — or the
-   device's reduced-motion setting — swaps pages with a short fade instead. Esc or ✕ always closes.
+   shows one page at a time. The page turn is StPageFlip (MIT, static/shadow/vendor/page-flip/, THIRD_PARTY.md): soft
+   pages that curl from the corner and follow the finger or the mouse, with shadows; every page is an empty sheet
+   filled with its people just before it can be seen. "Off" — or the device's reduced-motion setting — swaps pages
+   with a short fade instead (a swipe still turns). Thumbnails of every page (tap one to go there), background themes
+   and full screen. Esc or ✕ always closes.
    window.ShadowYearbook.init(dlg, cfg) — cfg: { api | list, params(), user, currentYear, openers, preview(key) }. */
 (() => {
-  const DEFAULTS = { perPage: 8, captions: "full", density: "full", motion: "full", order: "", coverCampus: true, coverYear: true };
-  const CHOICES = [2, 4, 6, 8, 10, 12];
+  const DEFAULTS = { perPage: 8, captions: "full", density: "full", motion: "full", order: "", theme: "navy", coverCampus: true, coverYear: true };
+  const CHOICES = [2, 4, 6, 8, 10, 12], THEMES = ["navy", "wood", "light", "green"];
   const BLOCK = 48, MIN_PHOTO = 72, NARROW = 640;    // smallest photo (px) that keeps names readable; one page below 640 px
   const SCHOOLS = { "bis-oran": "BIS-Oran", "bis-algiers": "BIS-Algiers" };
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,19 +20,22 @@
   function init(dlg, cfg) {
     const PREF_KEY = "shadow-yearbook:" + (cfg.user || "default");
     const q = (s) => dlg.querySelector(s);
-    const book = q("[data-yb-book]"), leftEl = q("[data-yb-left]"), rightEl = q("[data-yb-right]");
+    const book = q("[data-yb-book]"), host = q("[data-yb-pages]"), thumbs = q("[data-yb-thumbs]");
     const cover = q("[data-yb-cover]"), settings = q("[data-yb-settings]"), indicator = q("[data-yb-indicator]");
-    const settingsBtn = q("[data-yb-settings-btn]"), stage = q("[data-yb-stage]");
+    const settingsBtn = q("[data-yb-settings-btn]"), thumbsBtn = q("[data-yb-thumbs-btn]"), fullBtn = q("[data-yb-full]");
+    const stage = q("[data-yb-stage]");
 
     let prefs = loadPrefs();
     let params = null, blocks = new Map(), entries = new Map(), total = 0, single = false;
-    let spread = 0, opened = false, busy = false, pending = 0, layout = null, perPage = 8, opener = null, scrollY = 0;
+    let at = 0, opened = false, pending = 0, layout = null, perPage = 8, opener = null, scrollY = 0;
+    let pf = null, sheets = [], filled = new Set(), seen = null;
 
     function loadPrefs() {
       try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(PREF_KEY) || "{}") }; } catch { return { ...DEFAULTS }; }
     }
     function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* private mode */ } }
-    const motion = () => (reduce.matches ? "off" : prefs.motion);
+    const motion = () => (reduce.matches || !window.St ? "off" : prefs.motion);
+    const busy = () => pf && pf.getState() !== "read";
     const el = (tag, cls, text) => {
       const n = document.createElement(tag);
       if (cls) n.className = cls;
@@ -71,8 +76,8 @@
       return out;
     }
     const pageCount = () => Math.max(1, Math.ceil(total / perPage));
-    const spreadCount = () => (single ? pageCount() : Math.ceil(pageCount() / 2));
-    const pagesOf = (s) => (single ? [s - 1, s] : [2 * s, 2 * s + 1]);   // [left page, right page]; −1 = the endpaper
+    const sheetCount = () => pageCount() + (!single && pageCount() % 2 ? 1 : 0);   // two pages: a closing "Finis" page
+    const step = () => (single ? 1 : 2);
 
     // ---------- Layout: the biggest photos that fit, captions included ----------
     function captionLines() {
@@ -98,13 +103,16 @@
       best.font = Math.min(19, Math.max(9.5, best.photoW * 0.078));
       return best;
     }
+    const pageWidth = () => (single ? book.clientWidth : Math.floor(book.clientWidth / 2));   // whole pixels, as the sheets
     function measure() {
-      const probe = pageShell(0, []);
-      probe.classList.add("is-probe");
-      rightEl.append(probe);
-      const box = probe.querySelector(".yb-grid").getBoundingClientRect();
+      const probe = el("div", "yb-sheet yb-probe");
+      probe.style.width = `${pageWidth()}px`;
+      probe.append(pageShell(0, []));
+      host.append(probe);
+      const grid = probe.querySelector(".yb-grid");         // layout sizes: the opening animation scales the book
+      const size = { W: grid.offsetWidth - 1, H: grid.offsetHeight - 1 };   // a pixel spare: rounding never wraps a row
       probe.remove();
-      return { W: box.width, H: box.height };
+      return size;
     }
     function relayout() {
       single = dlg.clientWidth < NARROW;
@@ -139,7 +147,6 @@
     }
     function pageShell(index, items) {
       const page = el("div", "yb-page-inner");
-      if (index < 0) { page.classList.add("is-endpaper"); return page; }
       const [school, who] = runningHead();
       const head = el("div", "yb-head");
       head.append(el("span", "", school), el("span", "yb-head-mark", "✦"), el("span", "", who));
@@ -153,14 +160,18 @@
     }
     function slot(e) {
       const fig = el("figure", "yb-slot");
-      const frame = el("button", "yb-frame");
-      frame.type = "button";
-      frame.dataset.key = e.key;
-      frame.setAttribute("aria-label", `${e.name} — details`);
+      // A button only where a photo opens its details (ID Photos page); elsewhere a drag can start on the photo too.
+      const frame = el(cfg.preview ? "button" : "span", "yb-frame");
+      if (cfg.preview) {
+        frame.type = "button";
+        frame.dataset.key = e.key;
+        frame.setAttribute("aria-label", `${e.name} — details`);
+      }
       if (e.photo) {
         const img = el("img");
         img.alt = "";
         img.decoding = "async";
+        img.draggable = false;
         img.src = layout && layout.photoW > 360 && e.photo.full ? e.photo.full : e.photo.thumb;
         img.addEventListener("error", () => img.replaceWith(el("span", "yb-initials", initialsOf(e.name))), { once: true });
         frame.append(img);
@@ -180,111 +191,150 @@
       }
       return fig;
     }
-    async function page(index) {
-      const items = index >= 0 && index < pageCount() ? await slice(index * perPage, (index + 1) * perPage) : [];
-      return pageShell(index, items);
+    async function fill(i) {                                 // put the people of page i on its sheet (once)
+      if (i < 0 || i >= sheets.length || filled.has(i)) return;
+      filled.add(i);
+      try {
+        const items = i < pageCount() ? await slice(i * perPage, (i + 1) * perPage) : [];
+        const node = pageShell(i, items);
+        await settle([node]);
+        sheets[i].replaceChildren(node);
+      } catch (err) {
+        filled.delete(i);
+        indicator.textContent = err.message || "The pages could not be loaded.";
+      }
     }
-    function settle(nodes) {                                  // decode pictures before they move (smooth turns)
+    function settle(nodes) {                                  // decode pictures before they show (smooth turns)
       const imgs = nodes.flatMap((n) => [...n.querySelectorAll("img")]);
       return Promise.race([Promise.allSettled(imgs.map((i) => i.decode())), new Promise((r) => setTimeout(r, 700))]);
     }
-    function warm(s) {                                       // fetch the next spread's people and pictures early
-      if (s >= spreadCount() || s < 0) return;
-      const [a, b] = pagesOf(s);
-      slice(Math.max(a, 0) * perPage, (b + 1) * perPage).then((items) => items.forEach((e) => {
-        if (e.photo) { const i = new Image(); i.decoding = "async"; i.src = e.photo.thumb; }
-      })).catch(() => {});
+    const around = (p) => Promise.all([0, 1, 2, 3, -1, -2, 4, 5].map((d) => fill(p + d)));   // the pages a turn can show
+
+    // ---------- The book: StPageFlip on sheets of paper, rebuilt when the size or the settings change ----------
+    function destroy() {
+      if (!pf) return;
+      window.removeEventListener("resize", pf.getUI().onResize);   // the library forgets this one
+      pf.destroy();                                                  // also removes its .yb-flip element
+      pf = null;
+    }
+    async function build(start) {
+      destroy();
+      host.querySelectorAll(".yb-flip").forEach((n) => n.remove());
+      const flip = el("div", "yb-flip");
+      host.append(flip);
+      filled = new Set();
+      sheets = Array.from({ length: sheetCount() }, (_, i) => {
+        const sheet = el("div", "yb-sheet");
+        sheet.dataset.density = "soft";
+        sheet.append(pageShell(i, []));
+        return sheet;
+      });
+      flip.append(...sheets);
+      at = Math.max(0, Math.min(start, sheets.length - 1));
+      at -= at % step();
+      await around(at);
+      const W = pageWidth(), H = book.clientHeight;
+      if (window.St) {
+        pf = new window.St.PageFlip(flip, {
+          width: W, height: H, size: "fixed", usePortrait: true, showCover: false, startPage: at, autoSize: true,
+          drawShadow: true, maxShadowOpacity: 0.55, flippingTime: prefs.motion === "gentle" ? 550 : 1000,
+          mobileScrollSupport: false, useMouseEvents: motion() !== "off", showPageCorners: true, swipeDistance: 30,
+        });
+        pf.loadFromHTML(sheets);
+        pf.on("flip", (e) => { at = e.data; around(at); update(); });
+        pf.on("changeState", (e) => {
+          if (e.data === "user_fold" || e.data === "flipping") around(at);
+          if (e.data === "read" && pending) { const d = pending; pending = 0; turn(d); }
+        });
+      } else {                                               // no library (should not happen): one sheet at a time
+        flip.classList.add("is-plain");
+        showPlain();
+      }
+      update();
+    }
+    function showPlain() { sheets.forEach((s, i) => { s.hidden = !(i === at || (!single && i === at + 1)); s.classList.toggle("--left", !single && i === at); s.classList.toggle("--right", single || i === at + 1); }); }
+
+    async function jump(p) {                                 // a jump without the curl: thumbnails, Home/End, "Off"
+      p = Math.max(0, Math.min(p, sheets.length - 1));
+      p -= p % step();
+      if (p === at && opened) return;
+      await around(p);
+      if (pf) pf.turnToPage(p); else { at = p; showPlain(); }
+      at = p;
+      host.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+      update();
     }
 
-    async function show(s) {
-      const [l, r] = await Promise.all(pagesOf(s).map(page));
-      await settle([l, r]);
-      leftEl.replaceChildren(l);
-      rightEl.replaceChildren(r);
-      spread = s;
-      update();
-      warm(s + 1);
+    function turn(dir) {
+      if (!opened) { if (dir > 0) openCover(); return; }
+      if (busy()) { pending = dir; return; }
+      const target = at + dir * step();
+      if (target < 0 || target >= sheets.length) return;
+      if (motion() === "off" || !pf) { jump(target); return; }
+      around(target).then(() => (dir > 0 ? pf.flipNext("bottom") : pf.flipPrev("bottom")));
     }
 
     function update() {
       const hadFocus = dlg.contains(document.activeElement);
-      const pages = pageCount();
-      const [a, b] = pagesOf(spread).map((n) => n + 1);
-      indicator.textContent = !opened ? "Cover" : single || b > pages || a < 1 ? `Page ${Math.min(b, pages)} of ${pages}` : `Pages ${a}–${b} of ${pages}`;
-      const first = spread === 0, last = spread >= spreadCount() - 1;
-      q("[data-yb-prev]").disabled = !opened || first;
+      const pages = pageCount(), a = at + 1, b = at + 2;
+      indicator.textContent = !opened ? "Cover" : single || b > pages ? `Page ${Math.min(a, pages)} of ${pages}` : `Pages ${a}–${b} of ${pages}`;
+      const first = at === 0, last = at + step() >= sheets.length;
       q("[data-yb-prev-btn]").disabled = !opened || first;
-      q("[data-yb-next]").disabled = !opened || last;
       q("[data-yb-next-btn]").disabled = !opened || last;
+      thumbs.querySelectorAll("[data-page]").forEach((t) => {
+        const on = Number(t.dataset.page) === at;
+        if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+        if (on && !thumbs.hidden) t.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      });
       // A button that just became disabled loses the focus: keep it inside the book so the keys keep working.
       const active = document.activeElement;
       if (hadFocus && opened && (!dlg.contains(active) || active.disabled)) {
-        const target = [q("[data-yb-next]"), q("[data-yb-prev]"), q("[data-yb-close]")].find((b) => !b.disabled);
+        const target = [q("[data-yb-next-btn]"), q("[data-yb-prev-btn]"), q("[data-yb-close]")].find((b) => !b.disabled);
         if (target) target.focus({ preventScroll: true });
       }
     }
 
-    // ---------- Turning pages: the leaf lifts, bends, catches the light and throws its shadow ----------
-    async function turn(dir) {
-      if (!opened) { if (dir > 0) openCover(); return; }
-      if (busy) { pending = dir; return; }
-      const target = spread + dir;
-      if (target < 0 || target >= spreadCount()) return;
-      busy = true;
-      try {
-        const [nl, nr] = await Promise.all(pagesOf(target).map(page));
-        await settle([nl, nr]);
-        const m = motion();
-        if (m === "off") {
-          leftEl.replaceChildren(nl);
-          rightEl.replaceChildren(nr);
-          [nl, nr].forEach((n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }));
-        } else {
-          const forward = dir > 0;
-          const leaf = el("div", `yb-leaf ${forward ? "is-forward" : "is-back"}`);
-          const front = el("div", "yb-leaf-face yb-leaf-front"), back = el("div", "yb-leaf-face yb-leaf-back");
-          const frontShade = el("span", "yb-shade"), backShade = el("span", "yb-shade");
-          const frontGloss = el("span", "yb-gloss"), backGloss = el("span", "yb-gloss");
-          front.append((forward ? rightEl : leftEl).firstElementChild || el("div"), frontShade, frontGloss);
-          back.append(forward ? nl : nr, backShade, backGloss);
-          (forward ? rightEl : leftEl).replaceChildren(forward ? nr : nl);
-          leaf.append(front, back);
-          book.append(leaf);
-          const under = el("span", `yb-under-shade ${forward ? "on-right" : "on-left"}`);
-          const cast = el("span", `yb-cast ${forward ? "on-left" : "on-right"}`);
-          book.append(under, cast);
-          const s = forward ? -1 : 1, duration = m === "gentle" ? 620 : 1150;
-          const easing = "cubic-bezier(.45,.05,.22,1)", opts = { duration, easing };
-          const anims = [
-            leaf.animate([
-              { transform: "rotateY(0deg) translateZ(0) skewY(0deg)" },
-              { transform: `rotateY(${s * 28}deg) translateZ(18px) skewY(${s * 2.6}deg)`, offset: 0.22 },
-              { transform: `rotateY(${s * 90}deg) translateZ(34px) skewY(${s * 3.2}deg)`, offset: 0.52 },
-              { transform: `rotateY(${s * 155}deg) translateZ(14px) skewY(${s * 1.2}deg)`, offset: 0.82 },
-              { transform: `rotateY(${s * 180}deg) translateZ(0) skewY(0deg)` }], opts),
-            frontShade.animate([{ opacity: 0 }, { opacity: 0.25, offset: 0.25 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0.7 }], opts),
-            backShade.animate([{ opacity: 0.7 }, { opacity: 0.7, offset: 0.5 }, { opacity: 0.2, offset: 0.8 }, { opacity: 0 }], opts),
-            frontGloss.animate([{ opacity: 0, transform: "translateX(-60%)" }, { opacity: 0.85, transform: "translateX(10%)", offset: 0.4 }, { opacity: 0, transform: "translateX(60%)", offset: 0.5 }, { opacity: 0 }], opts),
-            backGloss.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 0.7, transform: "translateX(-10%)", offset: 0.62 }, { opacity: 0, transform: "translateX(-60%)" }], opts),
-            under.animate([{ opacity: 0.55, transform: "scaleX(1)" }, { opacity: 0.35, offset: 0.5 }, { opacity: 0, transform: "scaleX(.2)" }], opts),
-            cast.animate([{ opacity: 0, transform: "scaleX(.2)" }, { opacity: 0, offset: 0.5 }, { opacity: 0.5, transform: "scaleX(.9)", offset: 0.75 }, { opacity: 0, transform: "scaleX(.05)" }], opts),
-          ];
-          await Promise.all(anims.map((a) => a.finished.catch(() => {})));
-          (forward ? leftEl : rightEl).replaceChildren(back.firstElementChild);
-          leaf.remove();
-          under.remove();
-          cast.remove();
-        }
-        spread = target;
-        update();
-        warm(target + 1);
-        if (target - 1 >= 0) warm(target - 1);
-      } catch (err) {
-        indicator.textContent = err.message || "The pages could not be loaded.";
-      } finally {
-        busy = false;
-        if (pending) { const d = pending; pending = 0; turn(d); }
+    // ---------- Thumbnails: every page (two side by side in the two-page book); filled as they scroll into view ----------
+    function buildThumbs() {
+      if (seen) seen.disconnect();
+      seen = new IntersectionObserver((list) => list.forEach((x) => {
+        if (!x.isIntersecting) return;
+        seen.unobserve(x.target);
+        x.target.querySelectorAll("[data-mini]").forEach(async (m) => {
+          const i = Number(m.dataset.mini);
+          const items = i < pageCount() ? await slice(i * perPage, (i + 1) * perPage).catch(() => []) : [];
+          m.replaceChildren(...items.map((e) => {
+            const cell = el("span", "yb-mini-cell");
+            if (e.photo) { const img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = e.photo.thumb; cell.append(img); }
+            else cell.textContent = initialsOf(e.name);
+            return cell;
+          }));
+          m.style.setProperty("--yb-mini-cols", layout ? layout.cols : 2);
+        });
+      }), { root: thumbs, rootMargin: "0px 200px" });
+      const list = el("div", "yb-thumbs-list");
+      for (let p = 0; p < sheets.length; p += step()) {
+        const b = el("button", "yb-thumb");
+        b.type = "button";
+        b.dataset.page = p;
+        const last = Math.min(p + step(), pageCount());
+        b.setAttribute("aria-label", p + 1 >= last ? `Page ${p + 1}` : `Pages ${p + 1} and ${last}`);
+        const pagesEl = el("span", "yb-thumb-pages");
+        for (let i = p; i < p + step(); i++) { const m = el("span", "yb-mini"); m.dataset.mini = i; pagesEl.append(m); }
+        b.append(pagesEl, el("span", "yb-thumb-num", p + 1 >= last ? String(p + 1) : `${p + 1}–${last}`));
+        b.addEventListener("click", () => { if (!opened) openCover(); jump(p); });
+        list.append(b);
+        seen.observe(b);
       }
+      thumbs.replaceChildren(list);
+    }
+    async function toggleThumbs(force) {
+      const shown = force != null ? force : thumbs.hidden;
+      thumbs.hidden = !shown;
+      dlg.classList.toggle("has-thumbs", shown);
+      thumbsBtn.setAttribute("aria-pressed", String(shown));
+      await rebuild();
+      if (shown) update();
     }
 
     // ---------- Opening and closing ----------
@@ -310,6 +360,7 @@
         }
       }
     }
+    const applyTheme = () => { dlg.dataset.theme = THEMES.includes(prefs.theme) ? prefs.theme : "navy"; };
 
     async function open() {
       if (dlg.open) return;
@@ -318,17 +369,18 @@
       if (prefs.order && !cfg.list) base.set("sort", prefs.order);
       params = base;
       blocks = new Map(); entries = new Map(); total = 0;
-      opened = false; spread = 0; busy = false; pending = 0;
+      opened = false; at = 0; pending = 0;
       opener = document.activeElement;
       scrollY = window.scrollY;
       fillCover();
       syncSettings();
+      applyTheme();
       book.classList.add("is-closed");
       book.classList.remove("is-opening");
       cover.hidden = false;
       settings.hidden = true;
       settingsBtn.setAttribute("aria-expanded", "false");
-      leftEl.replaceChildren(); rightEl.replaceChildren();
+      thumbs.replaceChildren();
       single = window.innerWidth < NARROW;                   // set before showing: the cover appears in place
       book.classList.toggle("is-single", single);
       document.documentElement.classList.add("yb-lock");
@@ -343,10 +395,7 @@
       update();
       try {
         await fetchBlock(0);
-        relayout();
-        await show(0);
-        opened = false;
-        update();
+        await rebuild(0);
       } catch (err) {
         indicator.textContent = err.message;
       }
@@ -355,7 +404,7 @@
     function openCover() {
       if (opened || !dlg.open) return;
       opened = true;
-      const done = () => { cover.hidden = true; book.classList.remove("is-opening"); update(); q("[data-yb-next]").focus({ preventScroll: true }); };
+      const done = () => { cover.hidden = true; book.classList.remove("is-opening"); update(); q("[data-yb-next-btn]").focus({ preventScroll: true }); };
       if (motion() === "off") {
         book.classList.remove("is-closed");
         done();
@@ -378,9 +427,12 @@
 
     dlg.addEventListener("close", () => {
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      dlg.classList.remove("is-full");
+      fullBtn.setAttribute("aria-pressed", "false");
       document.documentElement.classList.remove("yb-lock");
-      leftEl.replaceChildren(); rightEl.replaceChildren();
-      book.querySelectorAll(".yb-leaf, .yb-under-shade, .yb-cast").forEach((n) => n.remove());
+      destroy();
+      host.replaceChildren();
+      if (seen) seen.disconnect();
       opened = false;
       if (current === api) current = null;
       window.scrollTo({ top: scrollY, behavior: "instant" });
@@ -394,16 +446,28 @@
     (cfg.openers || []).forEach((b) => b.addEventListener("click", open));
     cover.addEventListener("click", openCover);
     q("[data-yb-close]").addEventListener("click", close);
-    q("[data-yb-prev]").addEventListener("click", () => turn(-1));
-    q("[data-yb-next]").addEventListener("click", () => turn(1));
     q("[data-yb-prev-btn]").addEventListener("click", () => turn(-1));
     q("[data-yb-next-btn]").addEventListener("click", () => turn(1));
-    q("[data-yb-full]").addEventListener("click", () => {
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else if (dlg.requestFullscreen) dlg.requestFullscreen().catch(() => {});
+    thumbsBtn.addEventListener("click", () => toggleThumbs());
+    // Full screen: the browser's own where it has one (computers, Android); on an iPhone, which has none for pages,
+    // the book takes the room of the bottom bar instead. Either way the top bar and ✕ stay.
+    fullBtn.addEventListener("click", () => {
+      const fs = document.fullscreenElement || document.webkitFullscreenElement;
+      const on = !dlg.classList.contains("is-full");
+      dlg.classList.toggle("is-full", on);
+      fullBtn.setAttribute("aria-pressed", String(on));
+      const req = dlg.requestFullscreen || dlg.webkitRequestFullscreen, exit = document.exitFullscreen || document.webkitExitFullscreen;
+      let r = null;
+      try { r = on && !fs && req ? req.call(dlg) : !on && fs && exit ? exit.call(document) : null; } catch { /* none here */ }
+      Promise.resolve(r).catch(() => {}).finally(() => rebuild());   // refused or missing: the bigger book is enough
     });
-    let swipe = null, swiped = false;                         // a swipe turns the page (phones and touch screens)
-    stage.addEventListener("pointerdown", (e) => { swipe = { x: e.clientX, y: e.clientY }; swiped = false; });
+    document.addEventListener("fullscreenchange", () => {
+      if (!dlg.open || document.fullscreenElement || !dlg.classList.contains("is-full")) return;
+      dlg.classList.remove("is-full");                        // left with the browser's own key (Esc)
+      fullBtn.setAttribute("aria-pressed", "false");
+    });
+    let swipe = null, swiped = false;                         // "Off": a swipe still turns the page (no curl)
+    stage.addEventListener("pointerdown", (e) => { swipe = motion() === "off" ? { x: e.clientX, y: e.clientY } : null; swiped = false; });
     stage.addEventListener("pointerup", (e) => {
       if (!swipe) return;
       const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
@@ -412,8 +476,8 @@
     });
     book.addEventListener("click", (e) => {
       if (swiped) { swiped = false; e.stopPropagation(); return; }
-      const f = e.target.closest(".yb-frame");
-      if (f && cfg.preview && !busy) cfg.preview(f.dataset.key);
+      const f = e.target.closest("button.yb-frame");
+      if (f && cfg.preview && !busy()) cfg.preview(f.dataset.key);
     }, true);
 
     // ---------- Settings ----------
@@ -427,50 +491,51 @@
     settingsBtn.addEventListener("click", () => toggleSettings());
 
     function syncSettings() {
-      ["captions", "density", "motion"].forEach((k) => settings.querySelectorAll(`input[name="${k}"]`).forEach((r) => { r.checked = r.value === prefs[k]; }));
+      ["captions", "density", "motion", "theme"].forEach((k) => settings.querySelectorAll(`input[name="${k}"]`).forEach((r) => { r.checked = r.value === prefs[k]; }));
       settings.elements.order.value = prefs.order;
       settings.elements.coverCampus.checked = !!prefs.coverCampus;
       settings.elements.coverYear.checked = !!prefs.coverYear;
       settings.querySelectorAll('input[name="perPage"]').forEach((r) => { r.checked = Number(r.value) === prefs.perPage; });
     }
 
-    async function repaginate() {
-      const [firstPage] = pagesOf(spread);
-      const firstShown = Math.max(firstPage, 0) * perPage;   // keep the first person on screen in view
+    // New sizes or settings: lay out again and rebuild the book on the page of the first person on screen.
+    async function rebuild(page) {
+      if (!dlg.open) return;
+      const firstShown = (page != null ? page : at) * perPage;
       relayout();
-      if (!opened) { await show(0); opened = false; update(); return; }
-      const p = Math.floor(firstShown / perPage);
-      await show(Math.min(spreadCount() - 1, single ? p : Math.floor(p / 2)));
+      await build(Math.floor(firstShown / perPage));
+      if (!thumbs.hidden) buildThumbs();
     }
 
     settings.addEventListener("change", async (e) => {
       const t = e.target;
       if (t.name === "perPage") prefs.perPage = Number(t.value);
-      else if (["captions", "density", "motion"].includes(t.name)) prefs[t.name] = t.value;
+      else if (["captions", "density", "motion", "theme"].includes(t.name)) prefs[t.name] = t.value;
       else if (t.name === "coverCampus" || t.name === "coverYear") prefs[t.name] = t.checked;
       else if (t.name === "order") prefs.order = t.value;
       savePrefs();
+      if (t.name === "theme") { applyTheme(); return; }
+      if (t.name === "coverCampus" || t.name === "coverYear") { fillCover(); return; }
       if (t.name === "order") {                              // a new order: same people, read again from page 1
         params.set("sort", prefs.order || (window.ShadowPhotos ? window.ShadowPhotos.state.sort : "name"));
         blocks = new Map();
-        await show(0);
+        await rebuild(0);
         return;
       }
-      if (t.name === "coverCampus" || t.name === "coverYear") { fillCover(); return; }
-      if (t.name !== "motion" && !busy) await repaginate();
+      if (!busy()) await rebuild();
     });
 
     // A photo saved or removed from the preview: reload the pages being shown.
-    const reload = () => { blocks = new Map(); if (!busy) show(spread).catch(() => {}); };
+    const reload = () => { blocks = new Map(); if (!busy()) rebuild().catch(() => {}); };
     const api = {
       dlg, open, turn, reload,
       key(e) {
         const keys = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 };
         if (e.key in keys) { e.preventDefault(); turn(keys[e.key]); }
-        else if (e.key === "Home" && opened && spread > 0) { e.preventDefault(); show(0); }
-        else if (e.key === "End" && opened) { e.preventDefault(); show(spreadCount() - 1); }
+        else if (e.key === "Home" && opened) { e.preventDefault(); jump(0); }
+        else if (e.key === "End" && opened) { e.preventDefault(); jump(sheets.length - 1); }
       },
-      resized() { if (layout && !busy) repaginate(); },
+      resized() { if (layout && !busy()) rebuild(); },
       entry: (key) => entries.get(key),
     };
     return api;
