@@ -93,7 +93,7 @@ async function fetchCopy(tok) {
 }
 
 // ── Screens ─────────────────────────────────────────────────────────────────────────────────────────────────────
-function screen(id) { for (const s of ["welcome", "unlock", "app"]) $("#" + s).hidden = s !== id; }
+function screen(id) { for (const s of ["welcome", "unlock", "app", "inv-login", "inv"]) $("#" + s).hidden = s !== id; }
 let toastTimer;
 function toast(text) {
   const t = $("[data-toast]");
@@ -241,6 +241,12 @@ function home() {
     grid.append(...mine.map(tile));
     box.append(Object.assign(document.createElement("h2"), { className: "ph-group", textContent: label }), grid);
   }
+  if (window.ShadowInventory) {                  // its own door (inventory.js): email + password, live from Supabase
+    const grid = Object.assign(document.createElement("div"), { className: "ph-tiles" }), a = tile([, "School Inventory", "box", {}, "fin-inv"]);
+    delete a.dataset.urls; a.dataset.invOpen = "";
+    grid.append(a);
+    box.append(Object.assign(document.createElement("h2"), { className: "ph-group", textContent: "School Inventory" }), grid);
+  }
   homeMode(true);
   window.scrollTo(0, 0);
 }
@@ -281,6 +287,7 @@ function start() {
   $("[data-who]").textContent = copy.name;
   const made = new Date(copy.made);
   $("[data-made]").textContent = "Updated " + made.toLocaleDateString("en-GB") + " " + made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  window.ShadowFinanceOpen = true;              // the inventory's crest button comes back here
   school = school || (copy.schools.find(([c]) => c === "bis-algiers") || copy.schools[0] || [""])[0];
   screen("app");
   const want = decodeURIComponent(location.hash.slice(1));
@@ -294,7 +301,7 @@ addEventListener("hashchange", () => {
   if (k in copy.pages) show(k); else if (!k) home();
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest(".ph-tile");
+  const t = e.target.closest(".ph-tile[data-urls]");   // the inventory's tiles are inventory.js's
   if (t) {
     e.preventDefault();
     const urls = JSON.parse(t.dataset.urls);
@@ -356,7 +363,7 @@ $("[data-unlock]").addEventListener("submit", async (e) => {
 document.querySelector("[data-signin]").addEventListener("click", refresh);
 document.querySelectorAll("[data-refresh]").forEach((b) => b.addEventListener("click", refresh));
 document.querySelector("[data-signout]").addEventListener("click", async () => {
-  closeCard(); await wipe(); copy = null; location.hash = "";
+  closeCard(); await wipe(); copy = null; location.hash = ""; window.ShadowFinanceOpen = false;
   if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
   screen("welcome");
 });
@@ -368,5 +375,7 @@ document.querySelector("[data-file]").addEventListener("change", async (e) => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 (async () => {                                   // open what this phone already has, even without internet
   const buf = await load("file").catch(() => null);
-  if (buf) await openBlob(buf, false).catch(() => screen("welcome")); else screen("welcome");
+  if (buf) await openBlob(buf, false).catch(() => screen("welcome"));
+  else if (window.ShadowInventory && window.ShadowInventory.signedIn()) window.ShadowInventory.open();   // inventory only
+  else screen("welcome");
 })();
