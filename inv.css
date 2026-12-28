@@ -25,3 +25,11 @@
 .inv-dl dt { color: var(--muted); font-size: .8rem; }
 .inv-dl dd { margin: 0; overflow-wrap: anywhere; }
 #inv[dir="rtl"] .inv-dl { direction: rtl; }
+/* Adding an item (one or many) with a photo from the camera. */
+.inv-form { display: grid; gap: var(--s3); }
+.inv-form label { display: grid; gap: 4px; color: var(--muted); font-size: .8rem; }
+.inv-form input, .inv-form select, .inv-form textarea { min-height: 46px; font-size: 1rem; color: var(--text); }
+.inv-photos { display: flex; gap: var(--s2); margin-top: var(--s3); }
+.inv-photos[hidden], .inv-thumb[hidden] { display: none; }
+.inv-photos .btn { flex: 1; justify-content: center; min-height: 48px; }
+.inv-thumb img { width: 100%; max-height: 14rem; object-fit: cover; border-radius: 12px; }

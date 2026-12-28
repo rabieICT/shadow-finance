@@ -3,7 +3,8 @@
 // Finance's Google one: the email + password of the inventory account (a Supabase sign-in made by Shadow,
 // inventory/phone.py); then the phone asks Supabase directly, live. What a person may see is decided by Supabase
 // itself (inventory/supabase-phone.sql: their school only), never by this page. Plain JavaScript, no library.
-// Step 3: search, rooms by floor, item card with its photo (read only).
+// Search, rooms by floor, item card with its photo; add one item or many, with a photo from the camera (not for the
+// founder: Supabase refuses it anyway).
 (() => {
   const CFG = window.SHADOW_PHONE || {};
   const BASE = (CFG.supabaseUrl || "").replace(/\/$/, ""), KEY = CFG.supabaseKey || "", BUCKET = CFG.bucket || "inventory";
@@ -146,6 +147,7 @@
       box.append(form);
       const tiles = el("div", "ph-tiles");
       tiles.append(tile("rooms", "box", t("ph_rooms_by_floor")));
+      if (writes()) tiles.append(tile("add", "plus", t("add_asset")));
       box.append(tiles);
       if (me.role === "founder") box.append(el("p", "xs dim", t("read_only")));
       return box;
@@ -216,12 +218,14 @@
       field("lbl_item_type", a.item_type && `${a.item_type.icon || ""} ${a.item_type.name}`.trim());
       field("lbl_room", a.room && `${a.room.name} · ${a.room.floor.name}`);
       field("lbl_condition", a.condition && t("cond_" + a.condition));
+      field("lbl_price", a.price !== null && a.price !== undefined && `${Number(a.price).toLocaleString("fr-FR")} DZD`);
       field("lbl_brand", a.brand); field("lbl_model_name", a.model_name); field("lbl_serial", a.serial);
       field("lbl_description", a.description); field("lbl_supplier", a.supplier);
       field("lbl_purchase_date", day(a.purchase_date)); field("lbl_warranty_until", day(a.warranty_until));
       field("lbl_notes", a.notes);
       field("complete", `${a.completeness} %`);
       box.append(dl);
+      if (writes()) box.append(photoButtons("data-inv-photo", a.code));
       const first = (a.photos || []).sort((x, y) => x.order - y.order)[0];
       if (first) preview(first).then((url) => {
         if (!url) return;
@@ -230,6 +234,115 @@
       return box;
     },
   };
+
+  // ── Adding: one item, or the same item 2 to 200 times (inv_add_assets gives the Asset IDs and writes the History)
+  PAGES.add = async () => {
+    const [cats, campuses] = await Promise.all([
+      rest("inventory_category?select=id,name,icon,order,types:inventory_itemtype(id,name,icon,order)&order=order,name"),
+      rest("inventory_campus?select=name,inventory_building(inventory_floor(name,order,inventory_room(id,name)))" +
+        `&school=eq.${enc(school)}&order=name`)]);
+    const form = el("form", "inv-form");
+    form.dataset.invAdd = "";
+    const row = (label, input) => { const l = el("label", "", t(label)); l.append(input); form.append(l); return input; };
+    const input = (name, type = "text") => Object.assign(el("input"), { name, type, autocomplete: "off" });
+    const select = (name, groups) => {
+      const sel = Object.assign(el("select"), { name });
+      sel.append(Object.assign(el("option", "", "—"), { value: "" }));
+      for (const [label, items] of groups) {
+        const parent = label ? Object.assign(el("optgroup"), { label }) : sel;
+        for (const [value, text] of items) parent.append(Object.assign(el("option", "", text), { value }));
+        if (label && items.length) sel.append(parent);
+      }
+      return sel;
+    };
+    const named = (x) => `${x.icon || ""} ${x.name}`.trim(), byOrder = (a, b) => a.order - b.order || a.name.localeCompare(b.name);
+    row("lbl_item_type", select("item_type_id", cats.map((c) => [named(c), c.types.sort(byOrder).map((x) => [x.id, named(x)])])));
+    row("lbl_name", input("name")).placeholder = t("ph_name_hint");
+    row("lbl_category", select("category_id", [["", cats.map((c) => [c.id, named(c)])]]));
+    const floors = campuses.flatMap((c) => c.inventory_building.flatMap((b) => b.inventory_floor.map((f) => ({ ...f, campus: c.name }))))
+      .sort(byOrder);
+    row("lbl_room", select("room_id", floors.map((f) => [campuses.length > 1 ? `${f.campus} · ${f.name}` : f.name,
+      f.inventory_room.sort((a, b) => a.name.localeCompare(b.name)).map((r) => [r.id, r.name])])));
+    row("lbl_condition", select("condition", [["", CONDITIONS.map((c) => [c, t("cond_" + c)])]]));
+    row("lbl_status", select("status", [["", STATUSES.map((c) => [c, t("st_" + c)])]]));
+    Object.assign(row("lbl_price", input("price", "number")), { min: 0, step: "0.01", inputMode: "decimal", placeholder: "DZD" });
+    for (const f of ["brand", "model_name", "serial"]) row("lbl_" + f, input(f));
+    row("lbl_notes", Object.assign(el("textarea"), { name: "notes", rows: 2 }));
+    Object.assign(row("lbl_count", input("count", "number")), { value: 1, min: 1, max: 200, inputMode: "numeric" });
+    form.append(photoButtons("data-inv-pick"), Object.assign(el("div", "inv-thumb"), { hidden: true }));
+    form.append(Object.assign(el("button", "btn btn-primary ph-wide", t("save")), { type: "submit" }));
+    const box = el("div");
+    box.append(el("h2", "inv-h", t("add_asset")), form);
+    picked = null;
+    return box;
+  };
+  const CONDITIONS = ["new", "good", "fair", "poor", "broken"];
+  const STATUSES = ["in_use", "storage", "maintenance", "damaged", "missing", "retired", "written_off"];
+  const writes = () => me && me.role !== "founder";
+  let picked = null;                             // the photo chosen on the add page, sent once the item has its ID
+  function photoButtons(data, code) {            // camera, or a picture already on the phone
+    const box = el("div", "inv-photos");
+    for (const [label, camera] of [["take_photo", true], ["from_gallery", false]]) {
+      const l = el("label", "btn", t(label)), f = Object.assign(el("input"), { type: "file", accept: "image/*", hidden: true });
+      if (camera) f.setAttribute("capture", "environment");
+      f.setAttribute(data, code || "");
+      l.append(f); box.append(l);
+    }
+    return box;
+  }
+
+  // Photos, as the computer page shrinks them (static/shadow/js/inventory.js): full = longest side 1 600 px, WebP 0.82
+  // (JPEG where the phone cannot write WebP); preview = 640 px, made smaller until it is at most 50 KB. Both go into the
+  // private bucket under a random name, then inv_add_photo records them (it checks the sizes in Storage itself).
+  const PHOTO = { full: 1600, small: 640, q: 0.82, smallQ: 0.75, smallMax: 50 * 1024 };
+  const blobOf = (canvas, type, q) => new Promise((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error("toBlob"))), type, q));
+  function drawn(img, side) {
+    const k = Math.min(1, side / Math.max(img.width, img.height)), c = el("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function shrink(file) {
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const big = drawn(img, PHOTO.full);
+    let full = await blobOf(big, "image/webp", PHOTO.q);
+    const type = full.type === "image/webp" ? "image/webp" : "image/jpeg";   // Safari writes PNG when asked for WebP
+    if (type !== "image/webp") full = await blobOf(big, type, PHOTO.q);
+    let side = PHOTO.small, q = PHOTO.smallQ, small;
+    for (;;) {
+      small = await blobOf(drawn(img, side), type, q);
+      if (small.size <= PHOTO.smallMax || side < 240) break;
+      if (q > 0.35) q -= 0.1; else side = Math.round(side * 0.8);
+    }
+    img.close();
+    return { full, small, type, ext: type === "image/webp" ? "webp" : "jpg", width: big.width, height: big.height };
+  }
+  const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  async function sendPhoto(code, file) {
+    const p = await shrink(file), key = hex(crypto.getRandomValues(new Uint8Array(16)));
+    for (const [folder, blob] of [["photos", p.full], ["previews", p.small]]) {
+      await call(`/storage/v1/object/${BUCKET}/${folder}/${key}.${p.ext}`, { method: "POST", body: blob, headers: { "Content-Type": p.type } });
+    }
+    await rpc("inv_add_photo", { p_code: code, p_room: null, p_key: key, p_ext: p.ext, p_width: p.width, p_height: p.height,
+                                 p_sha256: hex(await crypto.subtle.digest("SHA-256", await p.full.arrayBuffer())) });
+  }
+  async function addItems(f) {
+    const v = Object.fromEntries(new FormData(f));
+    const n = Math.max(1, Math.min(200, Number(v.count) || 1));
+    if (!v.name.trim() && !v.item_type_id) throw new Error(t("name_required"));
+    delete v.count;
+    const codes = await rpc("inv_add_assets", { p: { ...v, school }, how_many: n });
+    toast(n > 1 ? t("bulk_saved").replace("{n}", n).replace("{first}", codes[0]).replace("{last}", codes[codes.length - 1])
+      : `${t("saved")} ${codes[0]}`);
+    const photo = n === 1 ? picked : null;
+    picked = null;
+    if (photo) {
+      try { await sendPhoto(codes[0], photo); } catch (e) { toast(`${t("ph_photo_failed")} ${e.message}`); }
+    }
+    const view = n === 1 ? ["item", codes[0]] : v.room_id ? ["room", v.room_id] : ["home"];
+    history.replaceState({ inv: view }, "");   // Back never reopens the form that was sent
+    return draw(view);
+  }
 
   // The ≈ 50 KB preview kept online (the full photo lives on the director's laptop), read with this sign-in's pass.
   async function preview(p) {
@@ -288,8 +401,37 @@
       return screen(window.ShadowFinanceOpen ? "app" : "welcome");
     }
   });
+  document.addEventListener("change", async (e) => {
+    const f = e.target;
+    if (f.matches("#inv [data-inv-pick]") && f.files[0]) {     // the add page: shown now, sent after saving
+      picked = f.files[0];
+      const th = $("#inv .inv-thumb"), url = URL.createObjectURL(picked);
+      photoUrls.push(url);
+      th.replaceChildren(Object.assign(el("img"), { src: url, alt: "" }));
+      th.hidden = false;
+    } else if (f.matches("#inv [data-inv-photo]") && f.files[0]) {   // an item's card: sent at once
+      busy(true);
+      try { await sendPhoto(f.getAttribute("data-inv-photo"), f.files[0]); toast(t("saved")); draw(history.state.inv); }
+      catch (err) { toast(`${t("ph_photo_failed")} ${err.message}`); } finally { busy(false); }
+    }
+  });
+  document.addEventListener("input", (e) => {   // many at once: no photo (one photo cannot show 200 items)
+    if (!e.target.matches("#inv [data-inv-add] input[name=count]")) return;
+    const many = Number(e.target.value) > 1;
+    $("#inv .inv-photos").hidden = many;
+    if (many) { picked = null; $("#inv .inv-thumb").hidden = true; }
+  });
   document.addEventListener("submit", async (e) => {
     const f = e.target;
+    if (f.matches("[data-inv-add]")) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const button = f.querySelector("button[type=submit]");
+      if (button.disabled) return;
+      button.disabled = true;                    // a second tap never adds the item twice
+      busy(true);
+      try { await addItems(f); } catch (err) { toast(err.message); button.disabled = false; } finally { busy(false); }
+      return;
+    }
     if (f.matches("[data-inv-search]")) {
       e.preventDefault(); e.stopImmediatePropagation();
       return go(["search", f.q.value.trim()]);

@@ -1573,5 +1573,15 @@ window.INV_STRINGS = {
   "en": "Signed out of the inventory.",
   "fr": "Déconnecté de l'inventaire.",
   "ar": "تم تسجيل الخروج من المخزون."
+ },
+ "ph_name_hint": {
+  "en": "Empty = the item type's name",
+  "fr": "Vide = le nom du type d'article",
+  "ar": "فارغ = اسم نوع العنصر"
+ },
+ "ph_photo_failed": {
+  "en": "The photo was not saved:",
+  "fr": "La photo n'a pas été enregistrée :",
+  "ar": "لم تُحفظ الصورة:"
  }
 };
