@@ -106,6 +106,8 @@
       for (const b of box.querySelectorAll("[data-inv-lang]")) b.classList.toggle("on", b.dataset.invLang === look.lang);
       for (const x of box.querySelectorAll("[data-inv-t]")) x.textContent = t(x.dataset.invT);
       for (const x of box.querySelectorAll("[data-inv-ph]")) x.placeholder = t(x.dataset.invPh);
+      const pics = box.querySelector("[data-inv-pics]");
+      if (pics) { pics.classList.toggle("on", look.pics !== false); pics.setAttribute("aria-pressed", look.pics !== false); pics.title = t("ph_pics"); }
     }
     document.body.classList.toggle("inv-light-body", look.mode === "light" && !$("#inv").hidden);
   }
@@ -122,7 +124,7 @@
       if (!me) { forget(); throw new SignedOut(t("ph_no_access")); }
       schools = await rest("inventory_school?select=key,name,code&order=name");
       screen("inv");
-      history.replaceState({ inv: ["schools"] }, "");   // no school chosen for the person (director, 29 Dec)
+      history.replaceState({ inv: ["schools"], school }, "");   // no school chosen for the person (director, 29 Dec)
       await draw(["schools"]);
     } catch (e) {
       e instanceof SignedOut ? login() : screen(window.ShadowFinanceOpen ? "app" : "welcome");
@@ -130,14 +132,23 @@
     } finally { busy(false); }
   }
   function go(view) {                            // a new page: the phone's back button returns to the one before
-    history.pushState({ inv: view }, "");
+    history.pushState({ inv: view, school }, "");
     return draw(view);
   }
-  const swap = (view) => { history.replaceState({ inv: view }, ""); return draw(view); };   // Back skips a sent form
-  addEventListener("popstate", (e) => { if (e.state && e.state.inv && !$("#inv").hidden) draw(e.state.inv); });
+  const swap = (view) => { history.replaceState({ inv: view, school }, ""); return draw(view); };   // Back skips a sent form
+  function pick(key) {                           // another school: its own campus, floor and type filters
+    school = key; campus = ""; dashFloor = ""; dashRoom = ""; dashType = "";
+    keep();
+  }
+  addEventListener("popstate", (e) => {
+    if (!e.state || !e.state.inv || $("#inv").hidden) return;
+    if (e.state.school !== undefined && e.state.school !== school) pick(e.state.school);
+    draw(e.state.inv);
+  });
 
   async function draw(view) {
     const [kind, arg] = view, main = $("#inv-main");
+    if (seen) seen.disconnect();                 // the last page's photos still to read: no longer needed
     for (const u of photoUrls) URL.revokeObjectURL(u);
     photoUrls = [];
     busy(true);
@@ -148,6 +159,8 @@
       const page = await PAGES[kind](arg);
       main.replaceChildren(page);
       foot(kind);
+      $("#inv [data-inv-pics]").hidden = !((kind === "dash" && arg === "items") || kind === "room");   // the item lists
+      fit(main);
       paintLook();
       window.scrollTo(0, 0);
     } catch (e) {
@@ -204,6 +217,7 @@
   const iconOf = (x) => (x && x.icon) || "";
   const roomIcon = (r) => r.icon || (r.room_type && r.room_type.icon) || "🚪";
   const itemIcon = (a) => iconOf(a.item_type) || iconOf(a.category) || "📦";
+  const PICS = "photos:inventory_photo(key,ext,order)";   // the item's photos, for its main one in the lists
   // An item's columns as a phone may read them: every one but the value (supabase-phone.sql; values via inv_prices).
   const COLS = "id,code,name,school,status,condition,brand,model_name,serial,description,supplier,notes,purchase_date," +
     "warranty_until,completeness,staff_key,room_id,item_type_id,category_id,department_id";
@@ -211,12 +225,7 @@
   const pill = (st) => el("span", `inv-pill ${GROUP[st] || ""}`, t("st_" + st));
   const byOrder = (a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name);
   const COLORS = ["#facc15", "#67e8f9", "#c4b5fd", "#fda4af", "#86efac", "#fdba74"];
-  function level(f) {                            // the floor's badge: its number, RDC / G, else its first letters
-    const n = f.name.match(/-?\d+/);
-    if (n) return n[0];
-    if (/rez|ground|rdc|\bgf\b/i.test(f.name)) return look.lang === "fr" ? "RDC" : "G";
-    return f.name.slice(0, 2).toUpperCase();
-  }
+  const level = (f) => String(f.order ?? 0);      // the floor number: -1 basement, 0 ground floor, 1 first floor...
   function bars(items) {                         // in use / to repair / missing, as a thin bar
     const box = el("div", "inv-bars"), n = items.length || 1;
     for (const [g, color] of [["ok", "#22c55e"], ["fix", "#facc15"], ["lost", "#ef4444"]]) {
@@ -231,7 +240,7 @@
     const [camps, items] = await Promise.all([
       rest("inventory_campus?select=id,name,inventory_building(id,inventory_floor(id,name,order,inventory_room(id,name,icon," +
         `room_type_id,department_id,staff_key,room_type:inventory_roomtype(name,icon))))&school=eq.${enc(school)}&order=name`),
-      restAll(`inventory_asset?select=code,name,room_id,status,item_type_id,category_id&school=eq.${enc(school)}&order=code`)]);
+      restAll(`inventory_asset?select=code,name,room_id,status,item_type_id,category_id,${PICS}&school=eq.${enc(school)}&order=code`)]);
     const floors = [], rooms = new Map();
     for (const c of camps) {
       for (const f of c.inventory_building.flatMap((b) => b.inventory_floor)) {
@@ -337,7 +346,7 @@
       const [r] = await rest(`inventory_room?select=id,name,icon,room_type:inventory_roomtype(icon),floor:inventory_floor(id,name)&id=eq.${Number(id)}`);
       if (!r) throw new Error(t("nothing_found"));
       const rows = await restAll(`inventory_asset?select=code,name,status,item_type:inventory_itemtype(icon),` +
-        `category:inventory_category(icon)&room_id=eq.${Number(id)}&order=code`);
+        `category:inventory_category(icon),${PICS}&room_id=eq.${Number(id)}&order=code`);
       const value = can("see_value")   // the values only through inv_prices, with "See values"
         ? (await rpc("inv_prices", { p_school: school, p_room: Number(id) })).reduce((n, x) => n + Number(x.price || 0), 0) : 0;
       const box = el("div");
@@ -352,7 +361,7 @@
         if (g && !n) continue;
         chips.append(button(`${t(label)} ${n}`, "inv-chip" + (g ? "" : " on"), { invFilter: g }));
       }
-      box.append(chips, list(rows, t("no_assets_here")));
+      box.append(chips, list(rows, t("no_assets_here"), look.pics !== false));
       return box;
     },
 
@@ -385,12 +394,11 @@
         const acts = el("div", "inv-photoacts");
         acts.hidden = true;
         acts.append(button(t("ph_make_main"), "btn", { invPhotoDo: "main" }), button(t("ph_remove_photo"), "btn", { invPhotoDo: "remove" }));
-        box.append(acts);
-        if (photos.length < MAX_PHOTOS) {
-          const add = photoButtons("data-inv-photo", a.code);
-          add.dataset.have = photos.length;
-          box.append(add);
-        }
+        const add = Object.assign(el("div", "inv-tray"), { id: "inv-tray" });
+        Object.assign(add.dataset, { code: a.code, have: photos.length });
+        picked = [];
+        tray(add);
+        box.append(acts, add);
       }
       const h = head(a.name, null, a.status && pill(a.status));
       h.querySelector("h2").append(el("small", "inv-code", a.code));
@@ -429,7 +437,7 @@
       const clean = q.replace(/[",()*%\\]/g, " ").trim();
       const like = ["code", "name", "serial", "brand", "model_name"].map((c) => `${c}.ilike."*${clean}*"`).join(",");
       const rows = await rest(`inventory_asset?select=code,name,status,room:inventory_room(name),item_type:inventory_itemtype(icon),` +
-        `category:inventory_category(icon)&school=eq.${enc(school)}&or=(${enc(like)})&order=code&limit=60`);
+        `category:inventory_category(icon),${PICS}&school=eq.${enc(school)}&or=(${enc(like)})&order=code&limit=60`);
       if (rows.length === 1 && rows[0].code.toUpperCase() === clean.toUpperCase()) return PAGES.item(rows[0].code);
       box.append(list(rows));
       return box;
@@ -468,7 +476,7 @@
   // ── Dashboard (option A, director 29 Dec): the PC dashboard as tabs, each one page that scrolls ───────────────
   // Overview (hello line, value, condition, common items, most valuable rooms, value by category), Rooms and Items (the
   // floors in a row at the top, as on the PC), Activity. Money only with "Dashboard money" (values via inv_prices).
-  let dashFloor = "", dashType = "";
+  let dashFloor = "", dashRoom = "", dashType = "", pickOpen = false;   // pickOpen: Articles' list stays open on a floor
   const sum = (xs) => xs.reduce((n, x) => n + x, 0);
   function hbar(icon, label, part, text, color, data) {
     const row = data ? button("", "inv-hbar", data) : el("div", "inv-hbar");
@@ -479,11 +487,54 @@
     row.append(el("span", "", icon), el("span", "inv-hl", label), track, el("b", "", text));
     return row;
   }
-  function floorChips(floors, withAll) {
-    const chips = el("div", "inv-chips inv-floorchips");
-    if (withAll) chips.append(button(t("ph_all"), "inv-chip" + (dashFloor ? "" : " on"), { invDfloor: "" }));
-    for (const f of floors) chips.append(button(f.name, "inv-chip" + (String(f.id) === dashFloor ? " on" : ""), { invDfloor: f.id }));
-    return chips;
+  // The floor filter (option A, director 29 Dec): a yellow 🏢 button saying the floor chosen ("All floors" at first) and
+  // what it holds; its list opens under it, ✓ on the floor chosen.
+  function floorPick(floors) {
+    const holds = (fs) => fill("ph_rooms_items", { rooms: sum(fs.map((f) => f.rooms.length)),
+                                                   items: sum(fs.map((f) => sum(f.rooms.map((r) => r.items.length)))) });
+    const f = floors.find((x) => String(x.id) === dashFloor);
+    const dd = el("details", "inv-floordd"), top = el("summary", "inv-ybtn"), txt = el("span", "t");
+    txt.append(el("b", "", f ? `${level(f)} · ${f.name}` : t("ph_all_floors")), el("small", "", holds(f ? [f] : floors)));
+    top.append(el("span", "ico", "🏢"), txt, el("span", "car", "▾"));
+    const menu = el("div", "inv-floormenu");
+    const opts = [["", "★", t("ph_all_floors"), floors, "#e8eef8"], ...floors.map((x, i) => [String(x.id), level(x), x.name, [x], COLORS[i % COLORS.length]])];
+    for (const [id, badge, name, fs, color] of opts) {
+      const b = button("", id === dashFloor ? "on" : "", { invDfloor: id }), n = el("span", "inv-lvl small", badge), tx = el("span", "grow");
+      n.style.background = color;
+      tx.append(el("b", "", name), el("small", "", holds(fs)));
+      b.append(n, tx);
+      if (id === dashFloor) b.append(el("span", "inv-chk", "✓"));
+      menu.append(b);
+    }
+    dd.append(top, menu);
+    return dd;
+  }
+  // Articles (option C, director 29 Dec): one yellow button "floor › room"; its list in two columns, the floors at the
+  // left, the rooms of the floor chosen at the right (a floor keeps the list open, a room closes it).
+  function placePick(floors) {
+    const f = floors.find((x) => String(x.id) === dashFloor), rooms_ = (f ? [f] : floors).flatMap((x) => x.rooms);
+    const r = rooms_.find((x) => String(x.id) === dashRoom);
+    const dd = el("details", "inv-floordd"), top = el("summary", "inv-ybtn"), txt = el("span", "t");
+    dd.open = pickOpen;
+    pickOpen = false;
+    txt.append(el("b", "", `${f ? f.name : t("ph_all_floors")} › ${r ? r.name : t("ph_all_rooms")}`),
+      el("small", "", fill("ph_items_n", { n: (r ? [r] : rooms_).reduce((n, x) => n + x.items.length, 0) })));
+    top.append(el("span", "ico", "🏢"), txt, el("span", "car", "▾"));
+    const two = el("div", "inv-two"), left = el("div", "fl"), right = el("div", "rm");
+    [["", "★", t("ph_all"), "#e8eef8"], ...floors.map((x, i) => [String(x.id), level(x), x.name, COLORS[i % COLORS.length]])].forEach(([id, badge, name, color]) => {
+      const b = button("", id === dashFloor ? "on" : "", { invPfloor: id }), n = el("span", "inv-lvl small", badge);
+      n.style.background = color;
+      b.append(n, el("span", "", name));
+      left.append(b);
+    });
+    for (const [id, icon, name, items] of [["", "🚪", t("ph_all_rooms"), rooms_.flatMap((x) => x.items)], ...rooms_.map((x) => [String(x.id), roomIcon(x), x.name, x.items])]) {
+      const b = button("", id === dashRoom ? "on" : "", { invProom: id });
+      b.append(el("span", "", icon), el("span", "grow", name), el("small", "", String(items.length)));
+      right.append(b);
+    }
+    two.append(left, right);
+    dd.append(top, two);
+    return dd;
   }
   PAGES.dash = async (tab = "overview") => {
     const money = can("dashboard_value");
@@ -559,9 +610,10 @@
         if (!cv.length) byCat.append(el("p", "inv-empty", t("ph_no_value_yet")));
       }
     } else if (tab === "rooms" || tab === "items") {
-      if (tab === "rooms" && !floors.some((f) => String(f.id) === dashFloor)) dashFloor = floors.length ? String(floors[0].id) : "";
-      box.append(floorChips(floors, tab === "items"));
+      if (!floors.some((f) => String(f.id) === dashFloor)) dashFloor = "";
       const here = floors.filter((f) => !dashFloor || String(f.id) === dashFloor);
+      if (!here.some((f) => f.rooms.some((r) => String(r.id) === dashRoom))) dashRoom = "";
+      box.append(tab === "rooms" ? floorPick(floors) : placePick(floors));
       if (tab === "rooms") {
         const list_ = el("div", "inv-list");
         for (const r of here.flatMap((f) => f.rooms)) {
@@ -578,25 +630,29 @@
         if (!list_.children.length) list_.append(el("p", "inv-empty", t("ph_no_rooms_yet")));
         box.append(list_);
       } else {
-        let rows = here.flatMap((f) => f.rooms.flatMap((r) => r.items.map((a) => ({ ...a, room: { name: r.name } }))));
+        let rows = here.flatMap((f) => f.rooms.filter((r) => !dashRoom || String(r.id) === dashRoom)
+          .flatMap((r) => r.items.map((a) => ({ ...a, room: { name: r.name } }))));
         const tp = types.find((x) => String(x.id) === String(dashType));
         if (tp) {
           rows = rows.filter((a) => String(a.item_type_id) === String(dashType));
           box.append(button(`${tp.icon || ""} ${tp.name} ✕`, "inv-chip on inv-typechip", { invDtype: "" }));
         }
         const icons = Object.fromEntries(types.map((x) => [x.id, x.icon]));
-        box.append(list(rows.slice(0, 300).map((a) => ({ ...a, item_type: { icon: icons[a.item_type_id] } })), t("no_assets_here")));
+        box.append(list(rows.slice(0, 300).map((a) => ({ ...a, item_type: { icon: icons[a.item_type_id] } })), t("no_assets_here"),
+                        look.pics !== false));
       }
     } else {
       const lines = await rpc("inv_activity", { p_school: school });
-      const tl = el("div", "inv-tl");
-      const clean = (x) => (x || "").replace(/ \(#\d+\)$/, "");
+      const tl = el("div", "inv-tl"), where = new Map(items.map((a) => [a.code, rooms.get(a.room_id)]));
       for (const h of (lines || []).slice(0, 11)) {
-        const when = new Date(h.at).toLocaleString(look.lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "short", timeStyle: "short" });
-        const what = h.action === "create" ? t("ph_act_added") : h.action === "delete" ? t("ph_act_deleted")
-          : h.field === "room" ? `${t("ph_act_moved")} ${clean(h.old)} » ${clean(h.new)}` : `${t("lbl_status")}: ${t("st_" + h.new)}`;
-        const line = link(["item", h.code], "inv-tlrow");
-        line.append(el("b", "", `${h.name} · ${what}`), el("small", "", `${when} · ${h.who}`));
+        const at = new Date(h.at), r = where.get(h.code);
+        const [kind, what] = h.action === "create" ? ["add", t("ph_act_added")] : h.action === "delete" ? ["del", t("ph_act_deleted")]
+          : h.field === "room" ? ["move", t("ph_act_moved")] : h.new === "maintenance" ? ["fix", t("ph_act_maint")]
+            : h.new === "missing" ? ["lost", t("ph_act_missing")] : ["add", `${t("lbl_status")} : ${t("st_" + h.new)}`];
+        const line = link(["item", h.code], `inv-tlrow ${kind}`), top = el("span", "inv-tltop");
+        top.append(el("b", "", h.name), el("span", "inv-tag", what));
+        line.append(top, el("small", "", [`${at.toLocaleDateString("fr-FR")}; ${at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`,
+                                          h.who, r && `${level(r.floor)} / ${r.name}`].filter(Boolean).join(" · ")));
         tl.append(line);
       }
       if (!tl.children.length) tl.append(el("p", "inv-empty", t("ph_no_activity")));
@@ -615,7 +671,20 @@
     form.append(el("span", "", "🔎"), box);
     return form;
   }
-  function list(rows, empty) {
+  // A list's photos are read only when their row comes into view (≈ 50 KB each), not the whole list at once.
+  const seen = "IntersectionObserver" in window && new IntersectionObserver((xs) => {
+    for (const x of xs) if (x.isIntersecting) { seen.unobserve(x.target); thumb(x.target); }
+  }, { rootMargin: "300px" });
+  const thumb = (ic) => preview(ic.photo).then((url) => {
+    if (url) { ic.classList.add("pic"); ic.replaceChildren(Object.assign(el("img"), { src: url, alt: "" })); }
+  });
+  function fit(root) {                           // too long for its line: a little smaller (down to 75 %), never a 3rd line
+    for (const x of root.querySelectorAll(".inv-fit")) {
+      const base = parseFloat(getComputedStyle(x).fontSize);
+      for (let s = base; x.scrollWidth > x.clientWidth && s > base * 0.75; s -= 0.5) x.style.fontSize = `${s - 0.5}px`;
+    }
+  }
+  function list(rows, empty, pics = true) {      // pics: the main photo instead of the icon (when there is one)
     if (!rows.length) return el("p", "inv-empty", empty || t("nothing_found"));
     const box = el("div", "inv-list");
     for (const r of rows) {
@@ -625,8 +694,12 @@
       const sub = el("small");
       sub.append(el("span", "inv-code", r.code));
       if (r.room && r.room.name) sub.append(` · ${r.room.name}`);
-      text.append(el("b", "", r.name), sub);
-      a.append(el("span", "inv-ic", itemIcon(r)), text);
+      sub.classList.add("inv-fit");
+      text.append(el("b", "inv-fit", r.name), sub);
+      const ic = el("span", "inv-ic", itemIcon(r));
+      ic.photo = pics && (r.photos || []).sort((x, y) => x.order - y.order)[0];
+      if (ic.photo) seen ? seen.observe(ic) : thumb(ic);
+      a.append(ic, text);
       if (r.status) a.append(pill(r.status));
       box.append(a);
     }
@@ -717,21 +790,85 @@
     }
     return box;
   }
-  function tray(box) {                           // the add page's photos: thumbnails with x, the count, the buttons
+  // The photos chosen, not saved yet: thumbnails with ✂ (crop) and ×. On the add page they are sent once the item has
+  // its ID; on an item's card (data-code) with the yellow Save the photos button.
+  function tray(box) {
     for (const u of box.querySelectorAll("img")) URL.revokeObjectURL(u.src);
-    box.replaceChildren(el("p", "xs dim inv-count", `${t("ph_photos")} ${picked.length} / ${MAX_PHOTOS}`));
+    const have = Number(box.dataset.have || 0), card = box.dataset.code;
+    box.replaceChildren(card ? "" : el("p", "xs dim inv-count", `${t("ph_photos")} ${picked.length} / ${MAX_PHOTOS}`));
     const strip = el("div", "inv-strip");
     picked.forEach((file, i) => {
       const tn = el("div", "inv-tn");
       tn.append(Object.assign(el("img"), { src: URL.createObjectURL(file), alt: "" }));
-      if (i === 0) tn.append(el("span", "inv-main-badge", t("ph_main")));
-      const x = Object.assign(el("button", "inv-x", "×"), { type: "button", title: t("ph_remove") });
-      x.dataset.invUnpick = i;
-      tn.append(x);
+      if (i === 0 && !have) tn.append(el("span", "inv-main-badge", t("ph_main")));
+      const x = button("×", "inv-x", { invUnpick: i }), cut = button("✂", "inv-cropbtn", { invCrop: i });
+      x.title = t("ph_remove"); cut.title = t("ph_crop");
+      tn.append(x, cut);
       strip.append(tn);
     });
     if (picked.length) box.append(strip);
-    if (picked.length < MAX_PHOTOS) box.append(photoButtons("data-inv-pick"));
+    if (card && picked.length) box.append(button(t("ph_save_photos"), "inv-addbtn ph-wide", { invSendPhotos: "" }));
+    if (have + picked.length < MAX_PHOTOS) box.append(photoButtons("data-inv-pick"));
+  }
+
+  // Crop a photo before it is saved (director, 29 Dec): drag the frame or its corners, Square keeps it square, All takes
+  // the whole picture again. The cut is made on the full picture (then shrunk as usual when it is sent).
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  async function cropper(file) {
+    const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const k = Math.min(Math.min(innerWidth - 32, 640) / img.width, (innerHeight * 0.6) / img.height);
+    const w = Math.round(img.width * k), h = Math.round(img.height * k), MIN = 40;
+    const stage = el("div", "inv-cropstage"), cv = el("canvas"), frame = el("div", "inv-cropframe");
+    cv.width = w; cv.height = h;
+    cv.getContext("2d").drawImage(img, 0, 0, w, h);
+    Object.assign(stage.style, { width: `${w}px`, height: `${h}px` });
+    for (const c of ["nw", "ne", "sw", "se"]) { const i = el("i", c); i.dataset.c = c; frame.append(i); }
+    stage.append(cv, frame);
+    let r = { x: 0, y: 0, w, h }, square = false, drag = null;
+    const paint = () => Object.assign(frame.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    stage.addEventListener("pointerdown", (e) => {
+      const c = e.target.dataset.c || (e.target === frame && "move");
+      if (!c) return;
+      drag = { c, x: e.clientX, y: e.clientY, o: { ...r } };
+      stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    stage.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, o = drag.o, c = drag.c;
+      if (c === "move") { r = { ...o, x: clamp(o.x + dx, 0, w - o.w), y: clamp(o.y + dy, 0, h - o.h) }; return paint(); }
+      let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      if (c[1] === "w") x1 = clamp(x1 + dx, 0, x2 - MIN); else x2 = clamp(x2 + dx, x1 + MIN, w);
+      if (c[0] === "n") y1 = clamp(y1 + dy, 0, y2 - MIN); else y2 = clamp(y2 + dy, y1 + MIN, h);
+      if (square) {
+        const s = Math.min(x2 - x1, y2 - y1);
+        if (c[1] === "w") x1 = x2 - s; else x2 = x1 + s;
+        if (c[0] === "n") y1 = y2 - s; else y2 = y1 + s;
+      }
+      r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+      paint();
+    });
+    stage.addEventListener("pointerup", () => { drag = null; });
+    paint();
+    const v = await sheet(t("ph_crop"), (box) => {
+      box.classList.add("inv-cropsheet");
+      const tools = el("div", "inv-croptools"), sq = button(`⬜ ${t("ph_square")}`, "inv-chip", {}), all = button(`⛶ ${t("ph_all")}`, "inv-chip", {});
+      sq.addEventListener("click", () => {
+        square = !square;
+        sq.classList.toggle("on", square);
+        if (square) { const s = Math.min(r.w, r.h); r = { x: r.x + (r.w - s) / 2, y: r.y + (r.h - s) / 2, w: s, h: s }; paint(); }
+      });
+      all.addEventListener("click", () => { square = false; sq.classList.remove("on"); r = { x: 0, y: 0, w, h }; paint(); });
+      tools.append(sq, all);
+      box.append(stage, tools);
+    });
+    if (!v) { img.close(); return null; }
+    const out = el("canvas"), s = img.width / w;
+    out.width = Math.round(r.w * s); out.height = Math.round(r.h * s);
+    out.getContext("2d").drawImage(img, r.x * s, r.y * s, out.width, out.height, 0, 0, out.width, out.height);
+    img.close();
+    const blob = await blobOf(out, "image/jpeg", 0.92);
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
   }
   function take(files, room) {                   // at most `room` of the chosen files; say so when some are left out
     const chosen = [...files].slice(0, Math.max(0, room));
@@ -820,9 +957,8 @@
   function big(url, main, key) {
     const pic = $("#inv .inv-photo");
     if (!pic) return;                            // the page has changed meanwhile
-    pic.querySelector("img")?.remove();
-    pic.querySelector(".inv-ph-empty")?.remove();
-    pic.prepend(Object.assign(el("img"), { src: url, alt: "" }));
+    for (const x of pic.querySelectorAll("img, .inv-ph-empty")) x.remove();
+    pic.prepend(Object.assign(el("img", "bg"), { src: url, alt: "" }), Object.assign(el("img"), { src: url, alt: "" }));
     const acts = $("#inv .inv-photoacts");
     if (acts) { acts.hidden = main; acts.dataset.key = key || ""; }
   }
@@ -873,8 +1009,10 @@
     const { camps } = id ? { camps: [] } : await places();
     const v = await sheet(t(id ? "ph_edit_floor" : "ph_new_floor"), (box) => {
       label(box, t("lbl_name"), input("name", name || "")).required = true;
-      if (id) label(box, t("ph_order"), input("order", order ?? 0, "number"));
-      else if (camps.length > 1) label(box, t("ph_campus"), select("campus_id", [["", camps.map((c) => [c.id, c.name])]], campus));
+      Object.assign(label(box, t("lbl_order"), input("order", order ?? "", "number")), { required: true, min: -9, max: 99, placeholder: "0" });
+      box.append(el("small", "inv-hint", t("floor_no_help")));
+      if (id) return;
+      if (camps.length > 1) label(box, t("ph_campus"), select("campus_id", [["", camps.map((c) => [c.id, c.name])]], campus));
       else box.append(input("campus_id", campus, "hidden"));
     }, !!id);
     if (v === "delete") return act("inv_delete_place", { p_kind: "floor", p_id: Number(id) }, redraw);
@@ -954,7 +1092,18 @@
     let b;
     if ((b = on("[data-inv-lang]"))) { look.lang = b.dataset.invLang; saveLook(); if (!$("#inv").hidden) redraw(); return; }
     if (on("[data-inv-mode]")) { look.mode = look.mode === "light" ? "dark" : "light"; return saveLook(); }
+    if (on("[data-inv-pics]")) { look.pics = look.pics === false; saveLook(); return redraw(); }
     if ((b = on("[data-inv-unpick]"))) { picked.splice(Number(b.dataset.invUnpick), 1); return tray($("#inv-tray")); }
+    if ((b = on("[data-inv-crop]"))) {
+      const i = Number(b.dataset.invCrop);
+      return cropper(picked[i]).then((f) => { if (f) { picked[i] = f; tray($("#inv-tray")); } }).catch((err) => toast(err.message));
+    }
+    if (on("[data-inv-send-photos]")) {          // an item's card: the chosen photos sent, one after the other
+      const box = $("#inv-tray"), files = picked;
+      picked = [];
+      busy(true);
+      return sendAll(box.dataset.code, files).then((ok) => ok && toast(t("saved"))).finally(() => { busy(false); redraw(); });
+    }
     if ((b = on("[data-inv-big]"))) {            // the card's strip: show this photo big
       for (const x of b.parentNode.children) x.classList.toggle("on", x === b);
       return big(b.dataset.invBig, b.style.order === "0", b.dataset.key);
@@ -989,12 +1138,13 @@
       return;
     }
     if ((b = on("[data-inv-campus]"))) { campus = b.dataset.invCampus; return redraw(); }
-    if ((b = on("[data-inv-tab]"))) return swap(["dash", b.dataset.invTab]);   // the dashboard's tabs (Back skips them)
-    if ((b = on("[data-inv-dfloor]"))) { dashFloor = b.dataset.invDfloor; return redraw(); }
+    if ((b = on("[data-inv-tab]"))) return swap(["dash", b.dataset.invTab]);   // the tabs (Back skips them); same floor
+    if ((b = on("[data-inv-dfloor]"))) { dashFloor = b.dataset.invDfloor; dashRoom = ""; return redraw(); }
+    if ((b = on("[data-inv-pfloor]"))) { dashFloor = b.dataset.invPfloor; dashRoom = ""; pickOpen = true; return redraw(); }
+    if ((b = on("[data-inv-proom]"))) { dashRoom = b.dataset.invProom; return redraw(); }
     if ((b = on("[data-inv-dtype]"))) { dashType = b.dataset.invDtype; return swap(["dash", "items"]); }
     if ((b = on("[data-inv-school]"))) {
-      school = b.dataset.invSchool; campus = ""; dashFloor = ""; dashType = "";
-      keep();
+      pick(b.dataset.invSchool);
       return go(can("dashboard") ? ["dash"] : ["floors"]);   // the dashboard first, for those who have it
     }
     if ((b = on("[data-inv-go]"))) { e.preventDefault(); return go(JSON.parse(b.dataset.invGo)); }
@@ -1010,14 +1160,10 @@
   });
   document.addEventListener("change", async (e) => {
     const f = e.target;
-    if (f.matches("#inv [data-inv-pick]") && f.files.length) {     // the add page: shown now, sent after saving
-      picked.push(...take(f.files, MAX_PHOTOS - picked.length));
-      tray($("#inv-tray"));
-    } else if (f.matches("#inv [data-inv-photo]") && f.files.length) {   // an item's card: sent at once, after the others
-      const have = Number(f.closest(".inv-photos").dataset.have);
-      busy(true);
-      try { if (await sendAll(f.getAttribute("data-inv-photo"), take(f.files, MAX_PHOTOS - have))) toast(t("saved")); }
-      finally { busy(false); redraw(); }
+    if (f.matches("#inv [data-inv-pick]") && f.files.length) {     // shown now (✂ to crop), sent on saving
+      const box = $("#inv-tray");
+      picked.push(...take(f.files, MAX_PHOTOS - Number(box.dataset.have || 0) - picked.length));
+      tray(box);
     }
   });
   document.addEventListener("input", (e) => {   // the dashboard's common items: the search box finds any of them

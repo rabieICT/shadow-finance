@@ -710,9 +710,9 @@ window.INV_STRINGS = {
   "ar": "الموظف المسؤول"
  },
  "lbl_order": {
-  "en": "Order",
-  "fr": "Ordre",
-  "ar": "الترتيب"
+  "en": "Floor number",
+  "fr": "Numéro d'étage",
+  "ar": "رقم الطابق"
  },
  "lbl_code": {
   "en": "Code",
@@ -1974,11 +1974,6 @@ window.INV_STRINGS = {
   "fr": "Icône du type de salle",
   "ar": "أيقونة نوع القاعة"
  },
- "ph_order": {
-  "en": "Position (0 = first)",
-  "fr": "Position (0 = premier)",
-  "ar": "الترتيب (0 = الأول)"
- },
  "ph_campus": {
   "en": "Campus",
   "fr": "Campus",
@@ -2308,6 +2303,51 @@ window.INV_STRINGS = {
   "en": "deleted",
   "fr": "supprimé",
   "ar": "حُذف"
+ },
+ "ph_pics": {
+  "en": "Photos or icons",
+  "fr": "Photos ou icônes",
+  "ar": "صور أو أيقونات"
+ },
+ "floor_no_help": {
+  "en": "-1 = basement, 0 = ground floor, 1 = first floor, 2 = second floor...",
+  "fr": "-1 = sous-sol, 0 = rez-de-chaussée, 1 = 1er étage, 2 = 2e étage...",
+  "ar": "-1 = الطابق السفلي، 0 = الطابق الأرضي، 1 = الطابق الأول، 2 = الطابق الثاني..."
+ },
+ "ph_act_maint": {
+  "en": "sent to maintenance",
+  "fr": "envoyé en maintenance",
+  "ar": "أُرسل للصيانة"
+ },
+ "ph_act_missing": {
+  "en": "marked missing",
+  "fr": "marqué manquant",
+  "ar": "سُجّل مفقودًا"
+ },
+ "ph_crop": {
+  "en": "Crop",
+  "fr": "Recadrer",
+  "ar": "قص"
+ },
+ "ph_square": {
+  "en": "Square",
+  "fr": "Carré",
+  "ar": "مربع"
+ },
+ "ph_save_photos": {
+  "en": "Save the photos",
+  "fr": "Enregistrer les photos",
+  "ar": "حفظ الصور"
+ },
+ "ph_all_floors": {
+  "en": "All floors",
+  "fr": "Tous les étages",
+  "ar": "كل الطوابق"
+ },
+ "ph_all_rooms": {
+  "en": "All rooms",
+  "fr": "Toutes les salles",
+  "ar": "كل القاعات"
  }
 };
 window.INV_ICONS = [["🪑", "Chair"], ["🟫", "Table"], ["🗄️", "Desk"], ["📚", "Books"], ["📖", "Open book"], ["✏️", "Pencil"], ["🎓", "Graduation"], ["🏫", "School"], ["📐", "Set square"], ["🌍", "Globe"], ["🧮", "Abacus"], ["⬜", "Whiteboard"], ["🧪", "Test tube"], ["🔬", "Microscope"], ["🧬", "DNA"], ["⚗️", "Flask"], ["🔭", "Telescope"], ["🧲", "Magnet"], ["🛞", "Stool"], ["🤖", "Robot"], ["🔌", "Plug"], ["💻", "Laptop"], ["🖥️", "Screen"], ["📽️", "Projector"], ["🖨️", "Printer"], ["📱", "Phone"], ["🔊", "Speaker"], ["🎧", "Headphones"], ["🩺", "Stethoscope"], ["🩹", "Bandage"], ["🛏️", "Bed"], ["💊", "Medicine"], ["🗂️", "Files"], ["🗃️", "Cupboard"], ["📁", "Folder"], ["💼", "Briefcase"], ["🧾", "Receipt"], ["🔑", "Key"], ["☎️", "Telephone"], ["🏀", "Basketball"], ["⚽", "Football"], ["🟦", "Mat"], ["🏆", "Trophy"], ["🎨", "Palette"], ["🎵", "Music"], ["🎹", "Piano"], ["🥁", "Drum"], ["🎭", "Theatre"], ["🍳", "Kitchen"], ["🍽️", "Dining"], ["🧊", "Fridge"], ["☕", "Coffee"], ["🚻", "Toilets"], ["🧹", "Cleaning"], ["🧽", "Sponge"], ["🔧", "Repairs"], ["🛠️", "Tools"], ["❄️", "Air conditioner"], ["🧯", "Extinguisher"], ["🚪", "Door"], ["📦", "Storage"], ["🚌", "Bus"], ["🚗", "Car"], ["🌳", "Garden"], ["🔒", "Lock"], ["📹", "Camera"], ["🚨", "Alarm"], ["🕌", "Prayer room"], ["🛋️", "Lounge"], ["🧸", "Play"], ["🏢", "Building"], ["🏷️", "Label"], ["⭐", "Star"]];
