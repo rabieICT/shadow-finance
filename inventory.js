@@ -1,20 +1,28 @@
 "use strict";
-// School Inventory on the phone (plan docs/superpowers/plans/2026-12-28-inventory-phone.md). Its own door, beside
-// Finance's Google one: the email + password of the inventory account (a Supabase sign-in made by Shadow,
-// inventory/phone.py); then the phone asks Supabase directly, live. What a person may see is decided by Supabase
-// itself (inventory/supabase-phone.sql: their school only), never by this page. Plain JavaScript, no library.
-// Search, rooms by floor, item card with its photo; add one item or many, with a photo from the camera (not for the
-// founder: Supabase refuses it anyway).
+// School Inventory on the phone (plan docs/superpowers/plans/2026-12-28-inventory-phone.md; screens approved 29 Dec,
+// mock-ups ShadowData/exports/mockups/2026-12-29-inventory-phone.html). Its own door, beside Finance's Google one: the
+// email + password of the inventory account (a Supabase sign-in made by Shadow, inventory/phone.py); then the phone asks
+// Supabase directly, live. What a person may see and change is decided by Supabase itself (inventory/supabase-phone.sql:
+// their school, their ticks on the Users page), never by this page: it only hides the buttons they cannot use. The
+// person is read again at every page, so a tick changed or an access stopped in Shadow works at the next tap.
+// Flow: choose a school → its floors (+ Floor) → a floor's rooms (+ Room, ✎ icon) → a room's items (+ Asset) → an item
+// (Edit, Move, Status, Missing, Delete, History). Search and Settings (categories, item types, room types, departments)
+// at the bottom. FR by default, FR / ENG and dark / light at the top, kept on the phone. Plain JavaScript, no library.
 (() => {
   const CFG = window.SHADOW_PHONE || {};
   const BASE = (CFG.supabaseUrl || "").replace(/\/$/, ""), KEY = CFG.supabaseKey || "", BUCKET = CFG.bucket || "inventory";
-  const STRINGS = window.INV_STRINGS || {};
-  const KEEP = "bis-inventory";                  // the sign-in kept on this phone (Supabase's own pass + refresh)
+  const STRINGS = window.INV_STRINGS || {}, ICONS = window.INV_ICONS || [];
+  const KEEP = "bis-inventory", LOOK = "bis-inventory-look";   // the sign-in; the language and dark / light
   const $ = (s, r = document) => r.querySelector(s);
-  let sess = null, me = null, lang = "en", school = "", schools = [], photoUrls = [];
+  let sess = null, me = null, school = "", schools = [], campus = "", photoUrls = [];
+  let look = { lang: "fr", mode: "dark" };
   try { sess = JSON.parse(localStorage.getItem(KEEP) || "null"); } catch { sess = null; }
+  try { look = { ...look, ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { /* the defaults */ }
+  if (!["fr", "en"].includes(look.lang)) look.lang = "fr";
+  school = (sess && sess.school) || "";
 
-  const t = (k) => (STRINGS[k] && (STRINGS[k][lang] || STRINGS[k].en)) || k;
+  const t = (k) => (STRINGS[k] && (STRINGS[k][look.lang] || STRINGS[k].en)) || k;
+  const fill = (k, vars) => Object.entries(vars).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), t(k));
   function el(tag, cls, text) {                  // every value goes in as text: nothing from the database is HTML
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -28,6 +36,9 @@
   };
   const busy = (on) => document.body.classList.toggle("ph-busy", on);
   const day = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");   // DD/MM/YYYY
+  const money = (n) => `${Number(n).toLocaleString("fr-FR")} DZD`;
+  const can = (p) => !!(me && (me.perms || []).includes(p));
+  const enc = encodeURIComponent;
 
   // ── Supabase: sign-in, its pass renewed before it runs out, and the questions ─────────────────────────────────
   class SignedOut extends Error {}
@@ -42,8 +53,9 @@
       throw new Error(r.status === 400 ? t("ph_wrong") : `Supabase ${r.status}`);
     }
     sess = { access: j.access_token, refresh: j.refresh_token, until: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
-    localStorage.setItem(KEEP, JSON.stringify({ ...sess, school }));
+    keep();
   }
+  const keep = () => localStorage.setItem(KEEP, JSON.stringify({ ...sess, school }));
   async function pass() {
     if (!sess || !sess.refresh) throw new SignedOut(t("ph_again"));
     if (!sess.access || sess.until < Date.now() + 60000) await token("refresh_token", { refresh_token: sess.refresh });
@@ -63,36 +75,55 @@
     }
   }
   const rest = (q) => call(`/rest/v1/${q}`).then((r) => r.json());
-  const rpc = (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }).then((r) => r.json());
+  async function restAll(q) {                    // Supabase answers 1 000 rows at most: ask page after page
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const rows = await rest(`${q}&limit=1000&offset=${from}`);
+      out.push(...rows);
+      if (rows.length < 1000) return out;
+    }
+  }
+  async function count(q) {                     // Supabase says how many rows match ("0-0/812"), sending one only
+    const r = await call(`/rest/v1/${q}&limit=1`, { headers: { Prefer: "count=exact" } });
+    return Number(((r.headers.get("content-range") || "").split("/")[1]) || 0);
+  }
+  const rpc = (fn, args = {}) => call(`/rest/v1/rpc/${fn}`, { method: "POST", body: JSON.stringify(args) })
+    .then((r) => r.text()).then((x) => (x ? JSON.parse(x) : null));
   function forget() {
     sess = me = null;
     localStorage.removeItem(KEEP);
   }
 
-  // ── Screens: the sign-in and the inventory itself (Finance's screens are hidden meanwhile) ─────────────────────
+  // ── Screens, language and dark / light ────────────────────────────────────────────────────────────────────────
   function screen(id) {
     for (const s of document.querySelectorAll("body > .ph-screen, #app, #inv")) s.hidden = s.id !== id;
   }
+  function paintLook() {
+    for (const box of [$("#inv"), $("#inv-login")]) {
+      if (!box) continue;
+      box.lang = look.lang;
+      box.classList.toggle("inv-light", look.mode === "light");
+      for (const b of box.querySelectorAll("[data-inv-lang]")) b.classList.toggle("on", b.dataset.invLang === look.lang);
+      for (const x of box.querySelectorAll("[data-inv-t]")) x.textContent = t(x.dataset.invT);
+      for (const x of box.querySelectorAll("[data-inv-ph]")) x.placeholder = t(x.dataset.invPh);
+    }
+    document.body.classList.toggle("inv-light-body", look.mode === "light" && !$("#inv").hidden);
+  }
+  const saveLook = () => { localStorage.setItem(LOOK, JSON.stringify(look)); paintLook(); };
   function login() {
     screen("inv-login");
+    paintLook();
     $("#inv-login input[name=email]").focus();
   }
   async function open() {
     busy(true);
     try {
-      if (!me) {
-        me = await rpc("inv_who");
-        if (!me) { forget(); throw new SignedOut(t("ph_no_access")); }
-        lang = ["en", "fr", "ar"].includes(me.lang) ? me.lang : "en";
-        schools = await rest("inventory_school?select=key,name&order=name");
-        const kept = JSON.parse(localStorage.getItem(KEEP) || "{}").school;
-        school = [me.school, kept].find((s) => s && schools.some((x) => x.key === s)) || (schools[0] || {}).key || "";
-      }
+      me = await rpc("inv_who");
+      if (!me) { forget(); throw new SignedOut(t("ph_no_access")); }
+      schools = await rest("inventory_school?select=key,name,code&order=name");
       screen("inv");
-      $("#inv").dir = lang === "ar" ? "rtl" : "ltr";
-      $("#inv").lang = lang;
-      history.replaceState({ inv: ["home"] }, "");
-      draw(["home"]);
+      history.replaceState({ inv: ["schools"] }, "");   // no school chosen for the person (director, 29 Dec)
+      await draw(["schools"]);
     } catch (e) {
       e instanceof SignedOut ? login() : screen(window.ShadowFinanceOpen ? "app" : "welcome");
       toast(e.message);
@@ -100,200 +131,580 @@
   }
   function go(view) {                            // a new page: the phone's back button returns to the one before
     history.pushState({ inv: view }, "");
-    draw(view);
+    return draw(view);
   }
+  const swap = (view) => { history.replaceState({ inv: view }, ""); return draw(view); };   // Back skips a sent form
   addEventListener("popstate", (e) => { if (e.state && e.state.inv && !$("#inv").hidden) draw(e.state.inv); });
 
   async function draw(view) {
     const [kind, arg] = view, main = $("#inv-main");
     for (const u of photoUrls) URL.revokeObjectURL(u);
     photoUrls = [];
-    $("#inv [data-inv-back]").hidden = kind === "home";
-    $("#inv [data-inv-title]").textContent = kind === "home" ? t("inventory") : "";
     busy(true);
     try {
+      me = await rpc("inv_who");                 // read again each time: a changed tick or a stopped access is live
+      if (!me) { forget(); throw new SignedOut(t("ph_no_access")); }
+      if (kind !== "schools" && !school) return swap(["schools"]);
       const page = await PAGES[kind](arg);
       main.replaceChildren(page);
+      foot(kind);
+      paintLook();
       window.scrollTo(0, 0);
     } catch (e) {
-      if (e instanceof SignedOut) { login(); }
+      if (e instanceof SignedOut) login();
       toast(e.message);
     } finally { busy(false); }
   }
+  function foot(kind) {                          // the bar at the bottom: Places, Search, Settings (with the tick)
+    const bar = $("#inv [data-inv-foot]");
+    bar.hidden = kind === "schools";
+    const tabs = [...(can("dashboard") ? [["dash", "📊", "ph_dashboard", ["dash"]]] : []),
+      ["floors", "🏢", "ph_places", ["floors", "rooms", "room", "item", "add", "edit"]],
+      ["search", "🔎", "search", ["search"]], ...(can("settings") ? [["settings", "⚙️", "ph_settings", ["settings"]]] : [])];
+    bar.replaceChildren(...tabs.map(([to, icon, label, on]) => {
+      const b = el("button", on.includes(kind) ? "on" : "");
+      b.type = "button"; b.dataset.invGo = JSON.stringify([to]);
+      b.append(el("span", "", icon), el("span", "", t(label)));
+      return b;
+    }));
+  }
+
+  // ── Small builders ────────────────────────────────────────────────────────────────────────────────────────────
+  function link(view, cls) {
+    const a = el("a", cls || "inv-card");
+    a.href = "#"; a.dataset.invGo = JSON.stringify(view);
+    return a;
+  }
+  function button(text, cls, data) {
+    const b = el("button", cls, text);
+    b.type = "button";
+    Object.assign(b.dataset, data || {});
+    return b;
+  }
+  const addBtn = (label, data) => { const b = button("", "inv-addbtn", data); b.append(el("i", "", "+"), el("span", "", label)); return b; };
+  function crumbs(parts) {                       // ‹ path › here   [School ⇄]
+    const box = el("div", "inv-crumbs");
+    const back = button("‹", "inv-back", { invBack: "" });
+    back.setAttribute("aria-label", t("back"));
+    box.append(back);
+    parts.forEach((p, i) => {
+      if (i) box.append(el("span", "inv-sep", "›"));
+      box.append(el(i === parts.length - 1 ? "b" : "span", "", p));
+    });
+    const s = schools.find((x) => x.key === school);
+    if (s && schools.length > 1) box.append(button(`${s.name} ⇄`, "inv-schoolpill", { invGo: '["schools"]' }));
+    return box;
+  }
+  function head(title, sub, ...extra) {
+    const h = el("div", "inv-head"), h2 = el("h2", "", title);
+    if (sub) h2.append(el("small", "", sub));
+    h.append(h2, el("span", "grow"), ...extra.filter(Boolean));
+    return h;
+  }
+  const iconOf = (x) => (x && x.icon) || "";
+  const roomIcon = (r) => r.icon || (r.room_type && r.room_type.icon) || "🚪";
+  const itemIcon = (a) => iconOf(a.item_type) || iconOf(a.category) || "📦";
+  // An item's columns as a phone may read them: every one but the value (supabase-phone.sql; values via inv_prices).
+  const COLS = "id,code,name,school,status,condition,brand,model_name,serial,description,supplier,notes,purchase_date," +
+    "warranty_until,completeness,staff_key,room_id,item_type_id,category_id,department_id";
+  const GROUP = { in_use: "ok", storage: "ok", maintenance: "fix", damaged: "fix", missing: "lost" };
+  const pill = (st) => el("span", `inv-pill ${GROUP[st] || ""}`, t("st_" + st));
+  const byOrder = (a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name);
+  const COLORS = ["#facc15", "#67e8f9", "#c4b5fd", "#fda4af", "#86efac", "#fdba74"];
+  function level(f) {                            // the floor's badge: its number, RDC / G, else its first letters
+    const n = f.name.match(/-?\d+/);
+    if (n) return n[0];
+    if (/rez|ground|rdc|\bgf\b/i.test(f.name)) return look.lang === "fr" ? "RDC" : "G";
+    return f.name.slice(0, 2).toUpperCase();
+  }
+  function bars(items) {                         // in use / to repair / missing, as a thin bar
+    const box = el("div", "inv-bars"), n = items.length || 1;
+    for (const [g, color] of [["ok", "#22c55e"], ["fix", "#facc15"], ["lost", "#ef4444"]]) {
+      const k = items.filter((a) => GROUP[a.status] === g).length;
+      if (k) { const s = el("span"); s.style.width = `${Math.max(4, (70 * k) / n)}%`; s.style.background = color; box.append(s); }
+    }
+    return box;
+  }
+
+  // The school's places in one question, and its items (room, status, value) for the counts.
+  async function places() {
+    const [camps, items] = await Promise.all([
+      rest("inventory_campus?select=id,name,inventory_building(id,inventory_floor(id,name,order,inventory_room(id,name,icon," +
+        `room_type_id,department_id,staff_key,room_type:inventory_roomtype(name,icon))))&school=eq.${enc(school)}&order=name`),
+      restAll(`inventory_asset?select=code,name,room_id,status,item_type_id,category_id&school=eq.${enc(school)}&order=code`)]);
+    const floors = [], rooms = new Map();
+    for (const c of camps) {
+      for (const f of c.inventory_building.flatMap((b) => b.inventory_floor)) {
+        f.campus = c; f.rooms = f.inventory_room.sort((a, b) => a.name.localeCompare(b.name));
+        for (const r of f.rooms) { r.floor = f; r.items = []; rooms.set(r.id, r); }
+        floors.push(f);
+      }
+    }
+    for (const a of items) if (rooms.has(a.room_id)) rooms.get(a.room_id).items.push(a);
+    floors.sort(byOrder);
+    return { camps, floors, rooms, items };
+  }
 
   // ── The pages ─────────────────────────────────────────────────────────────────────────────────────────────────
-  const ROW = "code,name,status,item_type:inventory_itemtype(icon),room:inventory_room(name)";
   const PAGES = {
-    async home() {
-      const box = el("div", "inv-home");
-      const who = el("p", "inv-who");
-      who.append(el("b", "", me.name), " · ", t("role_" + me.role));
+    async schools() {
+      schools = await rest("inventory_school?select=key,name,code&order=name");
+      const camps = await rest("inventory_campus?select=school,inventory_building(inventory_floor(id,inventory_room(id)))");
+      const counts = await Promise.all(schools.map((s) => count(`inventory_asset?select=id&school=eq.${enc(s.key)}`)));
+      const box = el("div", "inv-schools");
+      const hello = el("div", "inv-hello");
+      hello.append(Object.assign(el("img", "inv-bigcrest"), { src: "crest.png", alt: "" }), el("h2", "", t("ph_select_school")),
+        el("p", "", fill("ph_hello", { name: (me.name || "").split(" ")[0] })));
+      box.append(hello);
+      schools.forEach((s, i) => {
+        const floors = camps.filter((c) => c.school === s.key).flatMap((c) => c.inventory_building.flatMap((b) => b.inventory_floor));
+        const card = button("", "inv-school" + (s.key === school ? " on" : ""), { invSchool: s.key });
+        card.style.setProperty("--tint", ["#0ea5e9", "#a855f7", "#f97316", "#22c55e", "#ec4899"][i % 5]);
+        const text = el("span", "grow");
+        text.append(el("b", "", s.name), el("small", "", fill("ph_school_counts", {
+          floors: floors.length, rooms: floors.reduce((n, f) => n + f.inventory_room.length, 0), items: counts[i] })));
+        card.append(el("span", "inv-badge", s.code), text, el("span", "inv-go", "›"));
+        box.append(card);
+      });
+      box.append(el("p", "inv-soon", t("ph_school_appears")));
+      const who = el("div", "inv-who");
+      const words = (me.name || "?").split(" ").filter(Boolean);
+      who.append(el("span", "inv-ava", words.slice(0, 2).map((w) => w[0]).join("").toUpperCase()));
+      const txt = el("span", "grow");
+      txt.append(el("b", "", me.name), el("br"), el("small", "", me.role_name || t("role_" + me.role)));
+      who.append(txt, button(t("ph_signout"), "inv-link", { invSignout: "" }));
       box.append(who);
-      if (schools.length > 1) {
-        const sw = el("div", "ph-schools");
-        for (const s of schools) {
-          const b = el("button", "", s.name);
-          b.type = "button"; b.dataset.invSchool = s.key;
-          b.setAttribute("aria-pressed", s.key === school ? "true" : "false");
-          sw.append(b);
-        }
-        box.append(sw);
-      }
-      const form = el("form", "inv-find");
-      form.dataset.invSearch = "";
-      const q = el("input");
-      Object.assign(q, { type: "search", name: "q", placeholder: t("ph_search_hint"), autocomplete: "off", required: true, minLength: 2 });
-      form.append(q, Object.assign(el("button", "btn btn-primary", t("search")), { type: "submit" }));
-      box.append(form);
-      const tiles = el("div", "ph-tiles");
-      tiles.append(tile("rooms", "box", t("ph_rooms_by_floor")));
-      if (writes()) tiles.append(tile("add", "plus", t("add_asset")));
-      box.append(tiles);
-      if (me.role === "founder") box.append(el("p", "xs dim", t("read_only")));
       return box;
     },
 
-    async search(q) {
-      const clean = q.replace(/[",()*%\\]/g, " ").trim();
-      const like = ["code", "name", "serial", "brand"].map((c) => `${c}.ilike."*${clean}*"`).join(",");
-      const rows = await rest(`inventory_asset?select=${ROW}&school=eq.${enc(school)}&or=(${enc(like)})&order=code&limit=60`);
-      if (rows.length === 1 && rows[0].code.toUpperCase() === clean.toUpperCase()) return PAGES.item(rows[0].code);
+    async floors() {
+      const { camps, floors } = await places();
+      if (!camps.some((c) => String(c.id) === campus)) campus = camps.length ? String(camps[0].id) : "";
+      const here = floors.filter((f) => String(f.campus.id) === campus);
       const box = el("div");
-      box.append(el("h2", "inv-h", `${t("search")}: ${q}`), list(rows));
+      box.append(crumbs([t("ph_schools")]));
+      box.append(head(t("ph_floors"), fill("ph_floors_n", { n: here.length }),
+        can("add_floor") && camps.length && addBtn(t("floor"), { invNewFloor: "" })));
+      box.append(searchForm());
+      if (camps.length > 1) {
+        const chips = el("div", "inv-chips");
+        for (const c of camps) chips.append(button(c.name, "inv-chip" + (String(c.id) === campus ? " on" : ""), { invCampus: c.id }));
+        box.append(chips);
+      }
+      const list = el("div", "inv-list");
+      for (const [i, f] of here.entries()) {
+        const items = f.rooms.flatMap((r) => r.items);
+        const card = link(["rooms", f.id]);
+        const badge = el("span", "inv-lvl", level(f));
+        badge.style.background = COLORS[i % COLORS.length];
+        const text = el("span", "grow");
+        text.append(el("b", "", f.name), el("small", "", f.rooms.length ? fill("ph_rooms_items", { rooms: f.rooms.length, items: items.length })
+          : t("ph_no_rooms_yet")));
+        if (items.length) text.append(bars(items));
+        card.append(badge, text);
+        if (can("places")) card.append(button("✎", "inv-pen", { invEditFloor: f.id, name: f.name, order: f.order }));
+        card.append(el("span", "inv-go", "›"));
+        list.append(card);
+      }
+      if (!here.length) list.append(el("p", "inv-empty", t("ph_no_floors")));
+      box.append(list);
       return box;
     },
 
-    async rooms() {
-      const campuses = await rest("inventory_campus?select=id,name,inventory_building(id,inventory_floor(id,name,order," +
-        `inventory_room(id,name,icon,room_type:inventory_roomtype(icon))))&school=eq.${enc(school)}&order=name`);
+    async rooms(id) {
+      const { floors } = await places();
+      const f = floors.find((x) => x.id === Number(id));
+      if (!f) throw new Error(t("nothing_found"));
       const box = el("div");
-      box.append(el("h2", "inv-h", t("ph_rooms_by_floor")));
-      let any = false;
-      for (const c of campuses) {
-        if (campuses.length > 1) box.append(el("h3", "inv-campus", c.name));
-        const floors = c.inventory_building.flatMap((b) => b.inventory_floor)
-          .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-        for (const f of floors) {
-          const rooms = f.inventory_room.sort((a, b) => a.name.localeCompare(b.name));
-          if (!rooms.length) continue;
-          any = true;
-          box.append(el("h4", "inv-floor", f.name));
-          const ul = el("ul", "inv-list");
-          for (const r of rooms) {
-            const a = link(["room", r.id]);
-            a.append(el("span", "inv-ico", r.icon || (r.room_type && r.room_type.icon) || "🚪"), el("span", "grow", r.name));
-            ul.append(li(a));
-          }
-          box.append(ul);
-        }
+      box.append(crumbs([t("ph_floors"), f.name]));
+      box.append(head(t("ph_rooms"), `${f.name} · ${fill("ph_rooms_n", { n: f.rooms.length })}`,
+        can("add_room") && addBtn(t("room"), { invNewRoom: f.id })));
+      const grid = el("div", "inv-grid");
+      for (const r of f.rooms) {
+        const tile = link(["room", r.id], "inv-tile");
+        const lost = r.items.filter((a) => a.status === "missing").length;
+        tile.append(el("span", "inv-ic", roomIcon(r)), el("b", "", r.name),
+          el("small", "", fill("ph_items_n", { n: r.items.length }) + (lost ? ` · ${fill("ph_missing_n", { n: lost })}` : "")));
+        if (can("places")) tile.append(button("✎", "inv-pen", { invEditRoom: r.id }));
+        grid.append(tile);
       }
-      if (!any) box.append(el("p", "dim", t("no_rooms")));
+      box.append(grid);
+      if (!f.rooms.length) box.append(el("p", "inv-empty", t("ph_no_rooms_yet")));
       return box;
     },
 
     async room(id) {
-      const [room] = await rest(`inventory_room?select=name,floor:inventory_floor(name)&id=eq.${Number(id)}`);
-      if (!room) throw new Error(t("nothing_found"));
-      const rows = await rest(`inventory_asset?select=${ROW}&room_id=eq.${Number(id)}&order=code`);
+      const [r] = await rest(`inventory_room?select=id,name,icon,room_type:inventory_roomtype(icon),floor:inventory_floor(id,name)&id=eq.${Number(id)}`);
+      if (!r) throw new Error(t("nothing_found"));
+      const rows = await restAll(`inventory_asset?select=code,name,status,item_type:inventory_itemtype(icon),` +
+        `category:inventory_category(icon)&room_id=eq.${Number(id)}&order=code`);
+      const value = can("see_value")   // the values only through inv_prices, with "See values"
+        ? (await rpc("inv_prices", { p_school: school, p_room: Number(id) })).reduce((n, x) => n + Number(x.price || 0), 0) : 0;
       const box = el("div");
-      box.append(el("h2", "inv-h", room.name), el("p", "xs dim", `${room.floor.name} · ${rows.length} ${t("n_items")}`));
-      box.append(list(rows, t("no_assets_here")));
+      box.append(crumbs([r.floor.name, r.name]));
+      const h = head(r.name, fill("ph_items_n", { n: rows.length }) + (value ? ` · ${money(value)}` : ""),
+        can("add") && addBtn(t("ph_asset"), { invGo: JSON.stringify(["add", r.id]) }));
+      h.prepend(el("span", "inv-ic", roomIcon(r)));
+      box.append(h);
+      const chips = el("div", "inv-chips");
+      for (const [g, label] of [["", "ph_all"], ["ok", "st_in_use"], ["fix", "ph_repair"], ["lost", "st_missing"]]) {
+        const n = g ? rows.filter((a) => GROUP[a.status] === g).length : rows.length;
+        if (g && !n) continue;
+        chips.append(button(`${t(label)} ${n}`, "inv-chip" + (g ? "" : " on"), { invFilter: g }));
+      }
+      box.append(chips, list(rows, t("no_assets_here")));
       return box;
     },
 
     async item(code) {
-      const [a] = await rest("inventory_asset?select=*,category:inventory_category(name,icon),item_type:inventory_itemtype(name,icon)," +
-        `room:inventory_room(name,floor:inventory_floor(name)),photos:inventory_photo(key,ext,order)&code=eq.${enc(code)}`);
+      const [a] = await rest(`inventory_asset?select=${COLS},category:inventory_category(name,icon),item_type:inventory_itemtype(name,icon),` +
+        "room:inventory_room(id,name,floor:inventory_floor(name)),department:inventory_department(name)," +
+        `photos:inventory_photo(key,ext,order)&code=eq.${enc(code)}`);
       if (!a) throw new Error(t("nothing_found"));
-      const box = el("div", "inv-card");
-      const pic = el("div", "inv-pic", t("no_photo"));
-      box.append(pic);
-      const head = el("div", "inv-cardhead");
-      head.append(el("h2", "", a.name), el("code", "inv-code", a.code));
-      if (a.status) head.append(el("span", `inv-st ${a.status}`, t("st_" + a.status)));
-      box.append(head);
-      const dl = el("dl", "inv-dl");
-      const field = (key, value) => { if (value) dl.append(el("dt", "", t(key)), el("dd", "", value)); };
-      field("lbl_category", a.category && `${a.category.icon || ""} ${a.category.name}`.trim());
-      field("lbl_item_type", a.item_type && `${a.item_type.icon || ""} ${a.item_type.name}`.trim());
-      field("lbl_room", a.room && `${a.room.name} · ${a.room.floor.name}`);
-      field("lbl_condition", a.condition && t("cond_" + a.condition));
-      field("lbl_price", a.price !== null && a.price !== undefined && `${Number(a.price).toLocaleString("fr-FR")} DZD`);
-      field("lbl_brand", a.brand); field("lbl_model_name", a.model_name); field("lbl_serial", a.serial);
-      field("lbl_description", a.description); field("lbl_supplier", a.supplier);
-      field("lbl_purchase_date", day(a.purchase_date)); field("lbl_warranty_until", day(a.warranty_until));
-      field("lbl_notes", a.notes);
-      field("complete", `${a.completeness} %`);
-      box.append(dl);
+      const staff = a.staff_key ? (await rest(`inventory_staffname?select=name&school=eq.${enc(a.school)}&key=eq.${enc(a.staff_key)}`))[0] : null;
+      const box = el("div", "inv-item");
+      box.append(crumbs([a.room ? a.room.name : t("lbl_room"), a.name]));
       const photos = (a.photos || []).sort((x, y) => x.order - y.order);
+      const pic = el("div", "inv-photo");
+      pic.append(el("span", "inv-ph-empty", itemIcon(a)), el("span", "inv-cnt", `${t("ph_photos")} ${photos.length} / ${MAX_PHOTOS}`));
+      if (can("see_value")) a.price = ((await rpc("inv_prices", { p_school: school, p_code: a.code }))[0] || {}).price ?? null;
+      if (can("edit") || can("move") || can("edit_value")) pic.append(button(`✎ ${t(can("edit") ? "edit" : can("move") ? "move_status" : "perm_edit_value")}`, "inv-addbtn inv-edit", { invGo: JSON.stringify(["edit", a.code]) }));
+      box.append(pic);
       const strip = el("div", "inv-strip");
-      box.insertBefore(strip, head);
       photos.forEach((p, i) => preview(p).then((url) => {   // all the previews at once; the main one shown big
         if (!url) return;
-        const b = el("button", "inv-tn" + (i === 0 ? " on" : ""));
-        b.type = "button"; b.dataset.invBig = url; b.style.order = i;
+        const b = button("", "inv-tn" + (i === 0 ? " on" : ""), { invBig: url, key: p.key });
+        b.style.order = i;
         b.append(Object.assign(el("img"), { src: url, alt: "" }));
         if (i === 0) b.append(el("span", "inv-main-badge", t("ph_main")));
         strip.append(b);
-        if (i === 0) pic.replaceChildren(Object.assign(el("img"), { src: url, alt: a.name }));
+        if (i === 0) big(url, true, p.key);
       }));
-      strip.hidden = photos.length < 2;
-      if (writes()) {
-        const room = MAX_PHOTOS - photos.length;
-        box.insertBefore(el("p", "xs dim inv-count", `${t("ph_photos")} ${photos.length} / ${MAX_PHOTOS}`), head);
-        const add = photoButtons("data-inv-photo", a.code);
-        add.dataset.have = photos.length;
-        if (room > 0) box.insertBefore(add, head);
+      box.append(strip);
+      if (can("photos")) {
+        const acts = el("div", "inv-photoacts");
+        acts.hidden = true;
+        acts.append(button(t("ph_make_main"), "btn", { invPhotoDo: "main" }), button(t("ph_remove_photo"), "btn", { invPhotoDo: "remove" }));
+        box.append(acts);
+        if (photos.length < MAX_PHOTOS) {
+          const add = photoButtons("data-inv-photo", a.code);
+          add.dataset.have = photos.length;
+          box.append(add);
+        }
       }
+      const h = head(a.name, null, a.status && pill(a.status));
+      h.querySelector("h2").append(el("small", "inv-code", a.code));
+      box.append(h);
+      const facts = el("div", "inv-facts");
+      const fact = (k, v) => { if (v === null || v === undefined || v === "") return; const d = el("div"); d.append(el("small", "", t(k)), el("b", "", v)); facts.append(d); };
+      fact("lbl_price", a.price !== null && a.price !== undefined ? money(a.price) : null);
+      fact("lbl_condition", a.condition && t("cond_" + a.condition));
+      fact("lbl_category", a.category && `${iconOf(a.category)} ${a.category.name}`.trim());
+      fact("lbl_item_type", a.item_type && `${iconOf(a.item_type)} ${a.item_type.name}`.trim());
+      fact("lbl_room", a.room && `${a.room.name} · ${a.room.floor.name}`);
+      fact("ph_department", a.department && a.department.name);
+      fact("ph_responsible", staff ? staff.name : a.staff_key);
+      fact("lbl_brand", a.brand); fact("lbl_model_name", a.model_name); fact("lbl_serial", a.serial);
+      fact("lbl_supplier", a.supplier); fact("lbl_purchase_date", day(a.purchase_date));
+      fact("lbl_warranty_until", day(a.warranty_until)); fact("complete", `${a.completeness} %`);
+      box.append(facts);
+      for (const k of ["description", "notes"]) if (a[k]) { const p = el("p", "inv-note"); p.append(el("small", "", t("lbl_" + k)), el("span", "", a[k])); box.append(p); }
+      const acts = el("div", "inv-actions");
+      const act = (icon, label, data, cls) => { const b = button("", cls || "", data); b.append(el("span", "", icon), el("span", "", t(label))); acts.append(b); };
+      if (can("move")) {
+        act("🚚", "ph_move", { invMove: a.code, room: a.room ? a.room.id : "" });
+        act("🔧", "lbl_status", { invStatus: a.code, status: a.status || "", condition: a.condition || "" });
+        if (a.status !== "missing") act("❓", "st_missing", { invMissing: a.code });
+      }
+      if (can("delete")) act("🗑️", "delete", { invDelete: a.code, room: a.room ? a.room.id : "" }, "del");
+      if (acts.children.length) box.append(acts);
+      if (can("history")) box.append(button(`🕘 ${t("history")}`, "btn ph-wide inv-histbtn", { invHistory: a.code }));
+      return box;
+    },
+
+    async search(q) {
+      const box = el("div");
+      box.append(crumbs([t("search")]), searchForm(q));
+      if (!q) return box;
+      const clean = q.replace(/[",()*%\\]/g, " ").trim();
+      const like = ["code", "name", "serial", "brand", "model_name"].map((c) => `${c}.ilike."*${clean}*"`).join(",");
+      const rows = await rest(`inventory_asset?select=code,name,status,room:inventory_room(name),item_type:inventory_itemtype(icon),` +
+        `category:inventory_category(icon)&school=eq.${enc(school)}&or=(${enc(like)})&order=code&limit=60`);
+      if (rows.length === 1 && rows[0].code.toUpperCase() === clean.toUpperCase()) return PAGES.item(rows[0].code);
+      box.append(list(rows));
+      return box;
+    },
+
+    async settings() {
+      const [cats, rtypes, depts, staff] = await Promise.all([
+        rest("inventory_category?select=id,name,code,icon,order,types:inventory_itemtype(id,name,icon,order)&order=order,name"),
+        rest("inventory_roomtype?select=id,name,icon,order&order=order,name"),
+        rest(`inventory_department?select=id,name,icon,head_key&school=eq.${enc(school)}&order=name`), staffOf()]);
+      const box = el("div", "inv-settings");
+      box.append(crumbs([t("ph_settings")]));
+      const section = (title, data) => { const h = head(title, null, can("settings") && addBtn(t("add"), data)); h.classList.add("inv-sechead"); box.append(h); };
+      const row = (icon, name, sub, data, cls) => {
+        const b = button("", "inv-setrow" + (cls ? ` ${cls}` : ""), data);
+        b.append(el("span", "inv-ic small", icon || "·"), el("b", "grow", name), sub ? el("small", "", sub) : "", el("span", "inv-pen", "✎"));
+        box.append(b);
+      };
+      section(t("ph_categories"), { invSet: "category" });
+      for (const c of cats) {
+        row(c.icon, c.name, c.code, { invSet: "category", id: c.id });
+        for (const x of c.types.sort(byOrder)) row(x.icon, x.name, "", { invSet: "itemtype", id: x.id, cat: c.id }, "sub");
+        box.append(button(`+ ${t("ph_new_type")}`, "inv-link sub", { invSet: "itemtype", cat: c.id }));
+      }
+      section(t("ph_room_types"), { invSet: "roomtype" });
+      for (const x of rtypes) row(x.icon, x.name, "", { invSet: "roomtype", id: x.id });
+      section(t("ph_departments"), { invSet: "department" });
+      const names = Object.fromEntries(staff.map((p) => [p.key, p.name]));
+      for (const d of depts) row(d.icon, d.name, names[d.head_key] || "", { invSet: "department", id: d.id });
+      SETTINGS = { cats, rtypes, depts, staff };
       return box;
     },
   };
+  let SETTINGS = null;
 
-  // ── Adding: one item, or the same item 2 to 200 times (inv_add_assets gives the Asset IDs and writes the History)
-  PAGES.add = async () => {
-    const [cats, campuses] = await Promise.all([
-      rest("inventory_category?select=id,name,icon,order,types:inventory_itemtype(id,name,icon,order)&order=order,name"),
-      rest("inventory_campus?select=name,inventory_building(inventory_floor(name,order,inventory_room(id,name)))" +
-        `&school=eq.${enc(school)}&order=name`)]);
-    const form = el("form", "inv-form");
-    form.dataset.invAdd = "";
-    const row = (label, input) => { const l = el("label", "", t(label)); l.append(input); form.append(l); return input; };
-    const input = (name, type = "text") => Object.assign(el("input"), { name, type, autocomplete: "off" });
-    const select = (name, groups) => {
-      const sel = Object.assign(el("select"), { name });
-      sel.append(Object.assign(el("option", "", "—"), { value: "" }));
-      for (const [label, items] of groups) {
-        const parent = label ? Object.assign(el("optgroup"), { label }) : sel;
-        for (const [value, text] of items) parent.append(Object.assign(el("option", "", text), { value }));
-        if (label && items.length) sel.append(parent);
+  // ── Dashboard (option A, director 29 Dec): the PC dashboard as tabs, each one page that scrolls ───────────────
+  // Overview (hello line, value, condition, common items, most valuable rooms, value by category), Rooms and Items (the
+  // floors in a row at the top, as on the PC), Activity. Money only with "Dashboard money" (values via inv_prices).
+  let dashFloor = "", dashType = "";
+  const sum = (xs) => xs.reduce((n, x) => n + x, 0);
+  function hbar(icon, label, part, text, color, data) {
+    const row = data ? button("", "inv-hbar", data) : el("div", "inv-hbar");
+    const track = el("span", "inv-track"), bar_ = el("i");
+    bar_.style.width = `${Math.max(3, Math.round(100 * part))}%`;
+    bar_.style.background = color;
+    track.append(bar_);
+    row.append(el("span", "", icon), el("span", "inv-hl", label), track, el("b", "", text));
+    return row;
+  }
+  function floorChips(floors, withAll) {
+    const chips = el("div", "inv-chips inv-floorchips");
+    if (withAll) chips.append(button(t("ph_all"), "inv-chip" + (dashFloor ? "" : " on"), { invDfloor: "" }));
+    for (const f of floors) chips.append(button(f.name, "inv-chip" + (String(f.id) === dashFloor ? " on" : ""), { invDfloor: f.id }));
+    return chips;
+  }
+  PAGES.dash = async (tab = "overview") => {
+    const money = can("dashboard_value");
+    const [{ floors, rooms, items }, types, cats, prices] = await Promise.all([
+      places(), rest("inventory_itemtype?select=id,name,icon&order=name"),
+      money ? rest("inventory_category?select=id,name,icon") : [], money ? rpc("inv_prices", { p_school: school }) : []]);
+    const price = new Map(prices.map((x) => [x.code, Number(x.price)]));
+    const value = (list) => sum(list.map((a) => price.get(a.code) || 0));
+    const box = el("div", "inv-dash");
+    box.append(crumbs([t("ph_dashboard")]));
+    const tabs = el("div", "inv-tabs");
+    for (const [k, label] of [["overview", "ph_overview"], ["rooms", "ph_rooms"], ["items", "ph_items"], ["activity", "ph_activity"]]) {
+      tabs.append(button(t(label), k === tab ? "on" : "", { invTab: k }));
+    }
+    box.append(tabs);
+    const card = (title) => { const c = el("section", "inv-dcard"); if (title) c.append(el("p", "inv-dlbl", t(title))); box.append(c); return c; };
+    const n = (g) => items.filter((a) => GROUP[a.status] === g).length;
+    if (tab === "overview") {
+      const lost = n("lost"), today = new Date();
+      const wd = today.toLocaleDateString(look.lang === "fr" ? "fr-FR" : "en-GB", { weekday: "long" });
+      const hello = el("div", "inv-hello2");
+      hello.append(el("h2", "", fill("ph_hello_name", { name: me.name || "" })),
+        el("small", "", `${wd[0].toUpperCase()}${wd.slice(1)} ${day(today.toISOString()).slice(0, 5)} · ${lost ? fill("ph_all_fine_but", { n: lost }) : t("ph_all_fine")}`));
+      box.insertBefore(hello, tabs);
+      const head1 = card(money ? "ph_estimated_value" : "ph_items");
+      if (money) head1.classList.add("gold");
+      head1.append(el("div", "inv-dbig", money ? money_(value(items)) : String(items.length)));
+      const chips = el("div", "inv-dchips");
+      chips.append(el("span", "", `📦 ${fill("ph_items_n", { n: items.length })}`), el("span", "", `🚪 ${fill("ph_rooms_n", { n: rooms.size })}`));
+      head1.append(chips);
+      const cond = card("ph_condition"), total = items.length || 1, ok = items.filter((a) => a.status === "in_use").length;
+      const fix = n("fix"), store = items.filter((a) => a.status === "storage").length;
+      const ringBox = el("div", "inv-rings");
+      const arc = (r, k, color) => `<circle cx="50" cy="50" r="${r}" class="trk"/><circle cx="50" cy="50" r="${r}" class="arc"
+        stroke="${color}" stroke-dasharray="${(2 * Math.PI * r * k) / total} 999"/>`;   // in use · to repair · missing
+      ringBox.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${arc(42, ok, "#22c55e")}${arc(31, fix, "#facc15")}${arc(20, lost, "#ef4444")}
+        <text x="50" y="55" text-anchor="middle">${Math.round((100 * ok) / total)}%</text></svg>`;
+      const legend = el("div", "inv-legend");
+      for (const [color, label, k] of [["#22c55e", "st_in_use", ok], ["#facc15", "ph_repair", fix], ["#ef4444", "st_missing", lost], ["#64748b", "st_storage", store]]) {
+        const l = el("span"), dot = el("i");
+        dot.style.background = color;
+        l.append(dot, `${t(label)} `, el("b", "", String(k)));
+        legend.append(l);
       }
-      return sel;
-    };
-    const named = (x) => `${x.icon || ""} ${x.name}`.trim(), byOrder = (a, b) => a.order - b.order || a.name.localeCompare(b.name);
-    row("lbl_item_type", select("item_type_id", cats.map((c) => [named(c), c.types.sort(byOrder).map((x) => [x.id, named(x)])])));
-    row("lbl_name", input("name")).placeholder = t("ph_name_hint");
-    row("lbl_category", select("category_id", [["", cats.map((c) => [c.id, named(c)])]]));
-    const floors = campuses.flatMap((c) => c.inventory_building.flatMap((b) => b.inventory_floor.map((f) => ({ ...f, campus: c.name }))))
-      .sort(byOrder);
-    row("lbl_room", select("room_id", floors.map((f) => [campuses.length > 1 ? `${f.campus} · ${f.name}` : f.name,
-      f.inventory_room.sort((a, b) => a.name.localeCompare(b.name)).map((r) => [r.id, r.name])])));
-    row("lbl_condition", select("condition", [["", CONDITIONS.map((c) => [c, t("cond_" + c)])]]));
-    row("lbl_status", select("status", [["", STATUSES.map((c) => [c, t("st_" + c)])]]));
-    Object.assign(row("lbl_price", input("price", "number")), { min: 0, step: "0.01", inputMode: "decimal", placeholder: "DZD" });
-    for (const f of ["brand", "model_name", "serial"]) row("lbl_" + f, input(f));
-    row("lbl_notes", Object.assign(el("textarea"), { name: "notes", rows: 2 }));
-    Object.assign(row("lbl_count", input("count", "number")), { value: 1, min: 1, max: 200, inputMode: "numeric" });
-    form.append(Object.assign(el("div", "inv-tray"), { id: "inv-tray" }));
-    form.append(Object.assign(el("button", "btn btn-primary ph-wide", t("save")), { type: "submit" }));
-    const box = el("div");
-    box.append(el("h2", "inv-h", t("add_asset")), form);
-    picked = [];
-    tray(form.querySelector("#inv-tray"));
+      ringBox.append(legend);
+      cond.append(ringBox);
+      const common = card("ph_common_items");   // top 5, the others found with the search box (as on the PC)
+      const find = Object.assign(el("input", "inv-typefind"), { type: "search", placeholder: t("ph_find_type"), autocomplete: "off" });
+      find.dataset.invTypefind = "";
+      common.append(find);
+      const byType = new Map();
+      for (const a of items) { const k = a.item_type_id || `n:${a.name}`; byType.set(k, [...(byType.get(k) || []), a]); }
+      const named_ = Object.fromEntries(types.map((x) => [x.id, x]));
+      const lines = [...byType.entries()].sort((x, y) => y[1].length - x[1].length);
+      const most = lines.length ? lines[0][1].length : 1;
+      lines.forEach(([k, list], i) => {
+        const tp = named_[k], label = tp ? tp.name : list[0].name;
+        const row = hbar(tp ? tp.icon || "📦" : "📦", label, list.length / most, String(list.length), "#22d3ee", tp ? { invDtype: tp.id } : null);
+        row.dataset.name = label.toLowerCase();
+        row.hidden = i >= 5;
+        if (i >= 5) row.dataset.more = "";
+        common.append(row);
+      });
+      if (!lines.length) common.append(el("p", "inv-empty", t("no_assets_here")));
+      if (money) {
+        const top = card("ph_top_rooms");
+        const ranked = [...rooms.values()].map((r) => [r, value(r.items)]).filter((x) => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 5);
+        for (const [r, v] of ranked) top.append(hbar(roomIcon(r), `${r.name} · ${r.floor.name}`, v / ranked[0][1], money_(v), "#facc15", { invGo: JSON.stringify(["room", r.id]) }));
+        if (!ranked.length) top.append(el("p", "inv-empty", t("ph_no_value_yet")));
+        const byCat = card("ph_value_by_cat");
+        const cv = cats.map((c) => [c, value(items.filter((a) => a.category_id === c.id))]).filter((x) => x[1]).sort((x, y) => y[1] - x[1]);
+        for (const [c, v] of cv) byCat.append(hbar(c.icon || "🏷️", c.name, v / cv[0][1], money_(v), "#a78bfa"));
+        if (!cv.length) byCat.append(el("p", "inv-empty", t("ph_no_value_yet")));
+      }
+    } else if (tab === "rooms" || tab === "items") {
+      if (tab === "rooms" && !floors.some((f) => String(f.id) === dashFloor)) dashFloor = floors.length ? String(floors[0].id) : "";
+      box.append(floorChips(floors, tab === "items"));
+      const here = floors.filter((f) => !dashFloor || String(f.id) === dashFloor);
+      if (tab === "rooms") {
+        const list_ = el("div", "inv-list");
+        for (const r of here.flatMap((f) => f.rooms)) {
+          const a = link(["room", r.id]), text = el("span", "grow");
+          text.append(el("b", "", r.name), el("small", "", fill("ph_items_n", { n: r.items.length })));
+          a.append(el("span", "inv-ic", roomIcon(r)), text);
+          const fx = r.items.filter((x) => GROUP[x.status] === "fix").length, ls = r.items.filter((x) => x.status === "missing").length;
+          if (fx) a.append(el("span", "inv-pill fix", `🔧 ${fx}`));
+          if (ls) a.append(el("span", "inv-pill lost", `⚠ ${ls}`));
+          if (!fx && !ls && r.items.length) a.append(el("span", "inv-pill ok", "✓"));
+          if (money) a.append(el("small", "inv-val", money_(value(r.items))));
+          list_.append(a);
+        }
+        if (!list_.children.length) list_.append(el("p", "inv-empty", t("ph_no_rooms_yet")));
+        box.append(list_);
+      } else {
+        let rows = here.flatMap((f) => f.rooms.flatMap((r) => r.items.map((a) => ({ ...a, room: { name: r.name } }))));
+        const tp = types.find((x) => String(x.id) === String(dashType));
+        if (tp) {
+          rows = rows.filter((a) => String(a.item_type_id) === String(dashType));
+          box.append(button(`${tp.icon || ""} ${tp.name} ✕`, "inv-chip on inv-typechip", { invDtype: "" }));
+        }
+        const icons = Object.fromEntries(types.map((x) => [x.id, x.icon]));
+        box.append(list(rows.slice(0, 300).map((a) => ({ ...a, item_type: { icon: icons[a.item_type_id] } })), t("no_assets_here")));
+      }
+    } else {
+      const lines = await rpc("inv_activity", { p_school: school });
+      const tl = el("div", "inv-tl");
+      const clean = (x) => (x || "").replace(/ \(#\d+\)$/, "");
+      for (const h of (lines || []).slice(0, 11)) {
+        const when = new Date(h.at).toLocaleString(look.lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+        const what = h.action === "create" ? t("ph_act_added") : h.action === "delete" ? t("ph_act_deleted")
+          : h.field === "room" ? `${t("ph_act_moved")} ${clean(h.old)} » ${clean(h.new)}` : `${t("lbl_status")}: ${t("st_" + h.new)}`;
+        const line = link(["item", h.code], "inv-tlrow");
+        line.append(el("b", "", `${h.name} · ${what}`), el("small", "", `${when} · ${h.who}`));
+        tl.append(line);
+      }
+      if (!tl.children.length) tl.append(el("p", "inv-empty", t("ph_no_activity")));
+      box.append(tl);
+    }
     return box;
   };
+  const money_ = (v) => `${Math.round(v).toLocaleString("fr-FR")} DZD`;
+  const staffOf = () => rest(`inventory_staffname?select=key,name,role,left&school=eq.${enc(school)}&order=name`);
+
+  function searchForm(q) {
+    const form = el("form", "inv-find");
+    form.dataset.invSearch = "";
+    const box = Object.assign(el("input"), { type: "search", name: "q", placeholder: t("ph_search_hint"), autocomplete: "off",
+                                             required: true, minLength: 2, value: q || "" });
+    form.append(el("span", "", "🔎"), box);
+    return form;
+  }
+  function list(rows, empty) {
+    if (!rows.length) return el("p", "inv-empty", empty || t("nothing_found"));
+    const box = el("div", "inv-list");
+    for (const r of rows) {
+      const a = link(["item", r.code]);
+      a.dataset.group = GROUP[r.status] || "";
+      const text = el("span", "grow");
+      const sub = el("small");
+      sub.append(el("span", "inv-code", r.code));
+      if (r.room && r.room.name) sub.append(` · ${r.room.name}`);
+      text.append(el("b", "", r.name), sub);
+      a.append(el("span", "inv-ic", itemIcon(r)), text);
+      if (r.status) a.append(pill(r.status));
+      box.append(a);
+    }
+    return box;
+  }
+
+  // ── Adding or changing an item: every field of the laptop's form ─────────────────────────────────────────────
   const CONDITIONS = ["new", "good", "fair", "poor", "broken"];
   const STATUSES = ["in_use", "storage", "maintenance", "damaged", "missing", "retired", "written_off"];
-  const writes = () => me && me.role !== "founder";
+  const input = (name, value, type = "text") => Object.assign(el("input"), { name, type, autocomplete: "off", value: value ?? "" });
+  function select(name, groups, value) {
+    const sel = Object.assign(el("select"), { name });
+    sel.append(Object.assign(el("option", "", "—"), { value: "" }));
+    for (const [label, items] of groups) {
+      const parent = label ? Object.assign(el("optgroup"), { label }) : sel;
+      for (const [v, text] of items) parent.append(Object.assign(el("option", "", text), { value: v, selected: String(v) === String(value ?? "") }));
+      if (label && items.length) sel.append(parent);
+    }
+    return sel;
+  }
+  const named = (x) => `${x.icon || ""} ${x.name}`.trim();
+  function roomGroups(floors) {
+    return floors.map((f) => [f.name, f.rooms.map((r) => [r.id, r.name])]);
+  }
+  const statusSel = (v) => select("status", [["", STATUSES.map((c) => [c, t("st_" + c)])]], v);
+  const condSel = (v) => select("condition", [["", CONDITIONS.map((c) => [c, t("cond_" + c)])]], v);
+
+  async function itemForm(kind, arg) {           // kind "add" (arg = a room id or nothing) or "edit" (arg = the code)
+    const [a] = kind === "edit" ? await rest(`inventory_asset?select=${COLS}&code=eq.${enc(arg)}`) : [{ room_id: arg ? Number(arg) : null }];
+    if (!a) throw new Error(t("nothing_found"));
+    // The boxes (views_assets.fields_for): a new item = every field, the value with "Type a value"; an item already
+    // there = every field but the value with "Edit", room / status / condition with "Move", the value with "Change values".
+    const full = kind === "add" || can("edit"), places_ = full || can("move");
+    const value = kind === "add" ? can("type_value") : can("edit_value");
+    if (kind === "edit" && value) a.price = ((await rpc("inv_prices", { p_school: school, p_code: a.code }))[0] || {}).price ?? null;
+    const [cats, { floors }, depts, staff] = await Promise.all([
+      rest("inventory_category?select=id,name,icon,order,types:inventory_itemtype(id,name,icon,order)&order=order,name"),
+      places(), full ? rest(`inventory_department?select=id,name,icon&school=eq.${enc(school)}&order=name`) : [],
+      full ? staffOf() : []]);
+    const form = el("form", "inv-form");
+    form.dataset.invItem = kind === "edit" ? a.code : "";
+    const row = (label, inp) => { const l = el("label", "", t(label)); l.append(inp); form.append(l); return inp; };
+    if (full) {
+      row("lbl_item_type", select("item_type_id", cats.map((c) => [named(c), c.types.sort(byOrder).map((x) => [x.id, named(x)])]), a.item_type_id));
+      row("lbl_name", input("name", a.name)).placeholder = t("ph_name_hint");
+      row("lbl_category", select("category_id", [["", cats.map((c) => [c.id, named(c)])]], a.category_id));
+    }
+    if (places_) {
+      row("lbl_room", select("room_id", roomGroups(floors), a.room_id));
+      row("lbl_condition", condSel(a.condition));
+      row("lbl_status", statusSel(a.status));
+    }
+    if (value) Object.assign(row("lbl_price", input("price", a.price, "number")), { min: 0, step: "0.01", inputMode: "decimal", placeholder: "DZD" });
+    if (full) {
+      for (const f of ["brand", "model_name", "serial", "supplier"]) row("lbl_" + f, input(f, a[f]));
+      row("ph_department", select("department_id", [["", depts.map((d) => [d.id, named(d)])]], a.department_id));
+      row("ph_responsible", select("staff_key", [["", staff.filter((p) => !p.left || p.key === a.staff_key)
+        .map((p) => [p.key, p.role ? `${p.name} · ${p.role}` : p.name])]], a.staff_key));
+      row("lbl_purchase_date", input("purchase_date", a.purchase_date, "date"));
+      row("lbl_warranty_until", input("warranty_until", a.warranty_until, "date"));
+      row("lbl_description", Object.assign(el("textarea"), { name: "description", rows: 2, value: a.description || "" }));
+      row("lbl_notes", Object.assign(el("textarea"), { name: "notes", rows: 2, value: a.notes || "" }));
+    }
+    if (kind === "add") {
+      Object.assign(row("lbl_count", input("count", 1, "number")), { min: 1, max: 200, inputMode: "numeric" });
+      if (can("photos")) form.append(Object.assign(el("div", "inv-tray"), { id: "inv-tray" }));
+    }
+    form.append(Object.assign(el("button", "inv-addbtn ph-wide inv-save", t("save")), { type: "submit" }));
+    const box = el("div");
+    box.append(crumbs([kind === "edit" ? a.name : t("add_asset")]),
+               head(kind === "edit" ? t(full ? "edit" : places_ ? "move_status" : "perm_edit_value") : t("add_asset"), a.code), form);
+    picked = [];
+    if (kind === "add" && can("photos")) tray(form.querySelector("#inv-tray"));
+    return box;
+  }
+  PAGES.add = (room) => itemForm("add", room);
+  PAGES.edit = (code) => itemForm("edit", code);
+
   const MAX_PHOTOS = 5;                          // per item (director, 2026-12-29); the first one is the main photo
   let picked = [];                               // photos chosen on the add page, sent once the item has its ID
   function photoButtons(data, code) {            // camera (one at a time), or several pictures already on the phone
@@ -323,9 +734,9 @@
     if (picked.length < MAX_PHOTOS) box.append(photoButtons("data-inv-pick"));
   }
   function take(files, room) {                   // at most `room` of the chosen files; say so when some are left out
-    const list = [...files].slice(0, Math.max(0, room));
-    if (files.length > list.length) toast(t("ph_max_photos"));
-    return list;
+    const chosen = [...files].slice(0, Math.max(0, room));
+    if (files.length > chosen.length) toast(t("ph_max_photos"));
+    return chosen;
   }
   async function sendAll(code, files) {          // one after the other, in the order chosen: the first stays main
     let done = 0;
@@ -352,10 +763,10 @@
   }
   async function shrink(file) {
     const img = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const big = drawn(img, PHOTO.full);
-    let full = await blobOf(big, "image/webp", PHOTO.q);
-    const type = full.type === "image/webp" ? "image/webp" : "image/jpeg";   // Safari writes PNG when asked for WebP
-    if (type !== "image/webp") full = await blobOf(big, type, PHOTO.q);
+    const bigC = drawn(img, PHOTO.full);
+    let fullB = await blobOf(bigC, "image/webp", PHOTO.q);
+    const type = fullB.type === "image/webp" ? "image/webp" : "image/jpeg";   // Safari writes PNG when asked for WebP
+    if (type !== "image/webp") fullB = await blobOf(bigC, type, PHOTO.q);
     let side = PHOTO.small, q = PHOTO.smallQ, small;
     for (;;) {
       small = await blobOf(drawn(img, side), type, q);
@@ -363,7 +774,7 @@
       if (q > 0.35) q -= 0.1; else side = Math.round(side * 0.8);
     }
     img.close();
-    return { full, small, type, ext: type === "image/webp" ? "webp" : "jpg", width: big.width, height: big.height };
+    return { full: fullB, small, type, ext: type === "image/webp" ? "webp" : "jpg", width: bigC.width, height: bigC.height };
   }
   const hex = (buf) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
   async function sendPhoto(code, file) {
@@ -374,20 +785,27 @@
     await rpc("inv_add_photo", { p_code: code, p_room: null, p_key: key, p_ext: p.ext, p_width: p.width, p_height: p.height,
                                  p_sha256: hex(await crypto.subtle.digest("SHA-256", await p.full.arrayBuffer())), p_last: true });
   }
-  async function addItems(f) {
+  function fields(f) {                           // the form's values (only the fields shown); blank = cleared
     const v = Object.fromEntries(new FormData(f));
-    const n = Math.max(1, Math.min(200, Number(v.count) || 1));
-    if (!v.name.trim() && !v.item_type_id) throw new Error(t("name_required"));
     delete v.count;
+    return v;
+  }
+  async function saveItem(f) {
+    const v = fields(f);
+    if (f.dataset.invItem) {
+      await rpc("inv_edit_asset", { p_code: f.dataset.invItem, p: v });
+      toast(t("saved"));
+      return history.back();                     // back to the item, drawn again: Back then leads to its room
+    }
+    const n = Math.max(1, Math.min(200, Number(f.count.value) || 1));
+    if (!(v.name || "").trim() && !v.item_type_id) throw new Error(t("name_required"));
     const codes = await rpc("inv_add_assets", { p: { ...v, school }, how_many: n });
     toast(n > 1 ? t("bulk_saved").replace("{n}", n).replace("{first}", codes[0]).replace("{last}", codes[codes.length - 1])
       : `${t("saved")} ${codes[0]}`);
     const files = n === 1 ? picked : [];
     picked = [];
     if (files.length && await sendAll(codes[0], files)) toast(`${t("saved")} ${codes[0]}`);
-    const view = n === 1 ? ["item", codes[0]] : v.room_id ? ["room", v.room_id] : ["home"];
-    history.replaceState({ inv: view }, "");   // Back never reopens the form that was sent
-    return draw(view);
+    return swap(n === 1 ? ["item", codes[0]] : v.room_id ? ["room", v.room_id] : ["floors"]);
   }
 
   // The ≈ 50 KB preview kept online (the full photo lives on the director's laptop), read with this sign-in's pass.
@@ -399,59 +817,194 @@
       return url;
     } catch { return null; }
   }
+  function big(url, main, key) {
+    const pic = $("#inv .inv-photo");
+    if (!pic) return;                            // the page has changed meanwhile
+    pic.querySelector("img")?.remove();
+    pic.querySelector(".inv-ph-empty")?.remove();
+    pic.prepend(Object.assign(el("img"), { src: url, alt: "" }));
+    const acts = $("#inv .inv-photoacts");
+    if (acts) { acts.hidden = main; acts.dataset.key = key || ""; }
+  }
 
-  const enc = encodeURIComponent;
-  function link(view) {
-    const a = el("a", "inv-row");
-    a.href = "#"; a.dataset.invGo = JSON.stringify(view);
-    return a;
+  // ── Bottom sheets: a small form over the page (floors, rooms, icons, settings, move, status) ─────────────────
+  function sheet(title, build, del) {
+    return new Promise((done) => {
+      const dim = el("div", "inv-dim"), box = el("form", "inv-sheet");
+      box.dataset.invSheet = "";
+      box.append(el("div", "inv-grab"), el("h3", "", title));
+      build(box);
+      const bar = el("div", "inv-sheetbar");
+      if (del) bar.append(button(t("delete"), "btn inv-del", { sheetDel: "" }));
+      bar.append(el("span", "grow"), button(t("ph_cancel"), "btn", { sheetNo: "" }),
+        Object.assign(el("button", "inv-addbtn", t("save")), { type: "submit" }));
+      box.append(bar);
+      const finish = (v) => { dim.remove(); box.remove(); done(v); };
+      box.finish = finish;
+      dim.addEventListener("click", () => finish(null));
+      bar.addEventListener("click", (e) => {
+        if (e.target.closest("[data-sheet-no]")) finish(null);
+        if (e.target.closest("[data-sheet-del]") && confirm(`${t("delete")} ?`)) finish("delete");
+      });
+      $("#inv").append(dim, box);
+      const first = box.querySelector("input:not([type=hidden]), select");
+      if (first) first.focus();
+    });
   }
-  const li = (child) => { const x = el("li"); x.append(child); return x; };
-  function tile(view, icon, label) {
-    const a = link([view]);
-    a.className = "ph-tile";
-    a.innerHTML = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#i-${icon}"></use></svg>`;
-    a.append(el("span", "", label));
-    return a;
+  const label = (box, text, inp) => { const l = el("label", "", text); l.append(inp); box.append(l); return inp; };
+  function iconPicker(box, value, blankLabel) {
+    const keep = Object.assign(el("input"), { type: "hidden", name: "icon", value: value || "" });
+    const grid = el("div", "inv-emo");
+    const pick = (v) => { keep.value = v; for (const b of grid.children) b.classList.toggle("on", b.dataset.icon === v); };
+    grid.append(button(blankLabel || "—", "inv-emo-none", { icon: "" }));
+    for (const [e, name] of ICONS) { const b = button(e, "", { icon: e }); b.title = name; grid.append(b); }
+    grid.addEventListener("click", (e) => { const b = e.target.closest("[data-icon]"); if (b) pick(b.dataset.icon); });
+    box.append(keep, grid);
+    pick(value || "");
   }
-  function list(rows, empty) {
-    if (!rows.length) return el("p", "dim", empty || t("nothing_found"));
-    const ul = el("ul", "inv-list");
-    for (const r of rows) {
-      const a = link(["item", r.code]);
-      const text = el("span", "grow");
-      text.append(el("b", "", r.name), el("br"), el("small", "dim", [r.code, r.room && r.room.name].filter(Boolean).join(" · ")));
-      a.append(el("span", "inv-ico", (r.item_type && r.item_type.icon) || "📦"), text);
-      if (r.status) a.append(el("span", `inv-st ${r.status}`, t("st_" + r.status)));
-      ul.append(li(a));
-    }
-    return ul;
+  async function act(fn, args, then) {           // one Supabase change, then the page drawn again
+    busy(true);
+    try { await rpc(fn, args); toast(t("saved")); await then(); } catch (e) { toast(e.message); } finally { busy(false); }
+  }
+  const redraw = () => draw(history.state.inv);
+  const values = (fd) => Object.fromEntries([...fd.entries()]);
+
+  async function floorSheet(id, name, order) {
+    const { camps } = id ? { camps: [] } : await places();
+    const v = await sheet(t(id ? "ph_edit_floor" : "ph_new_floor"), (box) => {
+      label(box, t("lbl_name"), input("name", name || "")).required = true;
+      if (id) label(box, t("ph_order"), input("order", order ?? 0, "number"));
+      else if (camps.length > 1) label(box, t("ph_campus"), select("campus_id", [["", camps.map((c) => [c.id, c.name])]], campus));
+      else box.append(input("campus_id", campus, "hidden"));
+    }, !!id);
+    if (v === "delete") return act("inv_delete_place", { p_kind: "floor", p_id: Number(id) }, redraw);
+    if (v) return act("inv_save_place", { p_kind: "floor", p_id: id ? Number(id) : null, p: values(v) }, redraw);
+  }
+  async function roomSheet(floorId, roomId) {
+    const [types, depts, staff, room] = await Promise.all([
+      rest("inventory_roomtype?select=id,name,icon,order&order=order,name"),
+      rest(`inventory_department?select=id,name,icon&school=eq.${enc(school)}&order=name`), staffOf(),
+      roomId ? rest(`inventory_room?select=*&id=eq.${Number(roomId)}`).then((r) => r[0]) : null]);
+    const r = room || {};
+    const v = await sheet(roomId ? fill("ph_edit_room", { name: r.name }) : t("ph_new_room"), (box) => {
+      iconPicker(box, r.icon, t("ph_type_icon"));
+      label(box, t("lbl_name"), input("name", r.name || "")).required = true;
+      label(box, t("ph_room_type"), select("room_type_id", [["", types.map((x) => [x.id, named(x)])]], r.room_type_id));
+      if (roomId) {
+        label(box, t("ph_department"), select("department_id", [["", depts.map((d) => [d.id, named(d)])]], r.department_id));
+        label(box, t("ph_responsible"), select("staff_key", [["", staff.filter((p) => !p.left || p.key === r.staff_key)
+          .map((p) => [p.key, p.name])]], r.staff_key));
+      }
+    }, !!roomId);
+    if (v === "delete") return act("inv_delete_place", { p_kind: "room", p_id: Number(roomId) }, redraw);
+    if (v) return act("inv_save_place", { p_kind: "room", p_id: roomId ? Number(roomId) : null,
+                                          p: { ...values(v), ...(roomId ? {} : { floor_id: Number(floorId) }) } }, redraw);
+  }
+  async function settingSheet(what, id, cat) {
+    const S = SETTINGS || {};
+    const all = { category: S.cats || [], itemtype: (S.cats || []).flatMap((c) => c.types), roomtype: S.rtypes || [], department: S.depts || [] };
+    const x = id ? all[what].find((o) => String(o.id) === String(id)) || {} : {};
+    const title = t({ category: "ph_category", itemtype: "lbl_item_type", roomtype: "ph_room_type", department: "ph_department" }[what]);
+    const v = await sheet(title, (box) => {
+      label(box, t("lbl_name"), input("name", x.name || "")).required = true;
+      if (what === "category") {
+        const c = label(box, t("ph_code"), input("code", x.code || ""));
+        Object.assign(c, { maxLength: 5, required: true, placeholder: "IT" });
+        box.append(el("small", "inv-hint", t("ph_code_help")));
+      }
+      if (what === "department") label(box, t("ph_head"), select("head_key", [["", (S.staff || []).filter((p) => !p.left || p.key === x.head_key)
+        .map((p) => [p.key, p.name])]], x.head_key));
+      iconPicker(box, x.icon);
+    }, !!id);
+    const p = v && v !== "delete" ? { ...values(v), ...(what === "itemtype" && !id ? { category_id: Number(cat) } : {}),
+                                      ...(what === "department" && !id ? { school } : {}) } : null;
+    if (v === "delete") return act("inv_delete_setting", { p_what: what, p_id: Number(id) }, redraw);
+    if (p) return act("inv_save_setting", { p_what: what, p_id: id ? Number(id) : null, p }, redraw);
+  }
+  async function moveSheet(code, room) {
+    const { floors } = await places();
+    const v = await sheet(t("ph_move"), (box) => label(box, t("lbl_room"), select("room_id", roomGroups(floors), room)));
+    if (v) return act("inv_move", { p_code: code, p_room: Number(v.get("room_id")) || null }, redraw);
+  }
+  async function statusSheet(code, status, condition) {
+    const v = await sheet(t("lbl_status"), (box) => { label(box, t("lbl_status"), statusSel(status)); label(box, t("lbl_condition"), condSel(condition)); });
+    if (v) return act("inv_set_status", { p_code: code, p_status: v.get("status") || null, p_condition: v.get("condition") || null }, redraw);
+  }
+  async function showHistory(code, btn) {
+    busy(true);
+    try {
+      const rows = await rpc("inv_history", { p_code: code });
+      const box = el("div", "inv-hist");
+      for (const h of rows || []) {
+        const line = el("div");
+        const when = new Date(h.at).toLocaleString(look.lang === "fr" ? "fr-FR" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+        line.append(el("small", "", `${when} · ${h.who}`),
+          el("span", "", h.action === "change" ? `${h.field}: ${h.old ?? "—"} → ${h.new ?? "—"}`
+            : h.field ? `${t("ph_act_" + h.action)} · ${h.field}: ${h.new ?? "—"}` : t("ph_act_" + h.action)));
+        box.append(line);
+      }
+      if (!box.children.length) box.append(el("p", "inv-empty", t("ph_no_history")));
+      btn.replaceWith(box);
+    } catch (e) { toast(e.message); } finally { busy(false); }
   }
 
   // ── Wiring ────────────────────────────────────────────────────────────────────────────────────────────────────
   document.addEventListener("click", (e) => {
-    const x = e.target.closest("#inv [data-inv-unpick]");   // remove a chosen photo before saving
-    if (x) { picked.splice(Number(x.dataset.invUnpick), 1); return tray($("#inv-tray")); }
-    const big = e.target.closest("#inv [data-inv-big]");    // the card's strip: show this photo big
-    if (big) {
-      $("#inv .inv-pic").replaceChildren(Object.assign(el("img"), { src: big.dataset.invBig, alt: "" }));
-      for (const b of big.parentNode.children) b.classList.toggle("on", b === big);
+    const on = (s) => e.target.closest(`#inv ${s}, #inv-login ${s}`);
+    let b;
+    if ((b = on("[data-inv-lang]"))) { look.lang = b.dataset.invLang; saveLook(); if (!$("#inv").hidden) redraw(); return; }
+    if (on("[data-inv-mode]")) { look.mode = look.mode === "light" ? "dark" : "light"; return saveLook(); }
+    if ((b = on("[data-inv-unpick]"))) { picked.splice(Number(b.dataset.invUnpick), 1); return tray($("#inv-tray")); }
+    if ((b = on("[data-inv-big]"))) {            // the card's strip: show this photo big
+      for (const x of b.parentNode.children) x.classList.toggle("on", x === b);
+      return big(b.dataset.invBig, b.style.order === "0", b.dataset.key);
+    }
+    if ((b = on("[data-inv-photo-do]"))) {       // the photo shown big: make it the main one, or remove it
+      const key = $("#inv .inv-photoacts").dataset.key;
+      if (b.dataset.invPhotoDo === "remove" && !confirm(`${t("ph_remove_photo")} ?`)) return;
+      return act("inv_photo", { p_key: key, p_do: b.dataset.invPhotoDo }, redraw);
+    }
+    if ((b = on("[data-inv-edit-floor]"))) { e.preventDefault(); e.stopPropagation(); return floorSheet(b.dataset.invEditFloor, b.dataset.name, b.dataset.order); }
+    if ((b = on("[data-inv-edit-room]"))) { e.preventDefault(); e.stopPropagation(); return roomSheet(null, b.dataset.invEditRoom); }
+    if (on("[data-inv-new-floor]")) return floorSheet();
+    if ((b = on("[data-inv-new-room]"))) return roomSheet(b.dataset.invNewRoom);
+    if ((b = on("[data-inv-set]"))) return settingSheet(b.dataset.invSet, b.dataset.id, b.dataset.cat);
+    if ((b = on("[data-inv-move]"))) return moveSheet(b.dataset.invMove, b.dataset.room);
+    if ((b = on("[data-inv-status]"))) return statusSheet(b.dataset.invStatus, b.dataset.status, b.dataset.condition);
+    if ((b = on("[data-inv-missing]"))) {
+      if (confirm(t("ph_missing_q"))) act("inv_set_status", { p_code: b.dataset.invMissing, p_status: "missing" }, redraw);
       return;
     }
-    const g = e.target.closest("#inv [data-inv-go]");
-    if (g) { e.preventDefault(); return go(JSON.parse(g.dataset.invGo)); }
-    const s = e.target.closest("#inv [data-inv-school]");
-    if (s) {
-      school = s.dataset.invSchool;
-      localStorage.setItem(KEEP, JSON.stringify({ ...sess, school }));
-      return draw(["home"]);
+    if ((b = on("[data-inv-delete]"))) {         // asked twice: it goes to the bin, only the director restores it
+      if (confirm(fill("ph_delete_q", { code: b.dataset.invDelete })) && confirm(t("ph_delete_q2"))) {
+        const room = b.dataset.room;
+        act("inv_delete_asset", { p_code: b.dataset.invDelete }, () => swap(room ? ["room", room] : ["floors"]));
+      }
+      return;
     }
+    if ((b = on("[data-inv-history]"))) return showHistory(b.dataset.invHistory, b);
+    if ((b = on("[data-inv-filter]"))) {         // a room's status chips: only these items
+      for (const c of b.parentNode.children) c.classList.toggle("on", c === b);
+      for (const r of $("#inv .inv-list").children) r.hidden = b.dataset.invFilter && r.dataset.group !== b.dataset.invFilter;
+      return;
+    }
+    if ((b = on("[data-inv-campus]"))) { campus = b.dataset.invCampus; return redraw(); }
+    if ((b = on("[data-inv-tab]"))) return swap(["dash", b.dataset.invTab]);   // the dashboard's tabs (Back skips them)
+    if ((b = on("[data-inv-dfloor]"))) { dashFloor = b.dataset.invDfloor; return redraw(); }
+    if ((b = on("[data-inv-dtype]"))) { dashType = b.dataset.invDtype; return swap(["dash", "items"]); }
+    if ((b = on("[data-inv-school]"))) {
+      school = b.dataset.invSchool; campus = ""; dashFloor = ""; dashType = "";
+      keep();
+      return go(can("dashboard") ? ["dash"] : ["floors"]);   // the dashboard first, for those who have it
+    }
+    if ((b = on("[data-inv-go]"))) { e.preventDefault(); return go(JSON.parse(b.dataset.invGo)); }
     if (e.target.closest("[data-inv-open]")) { e.preventDefault(); return sess ? open() : login(); }
-    if (e.target.closest("[data-inv-back]")) return history.back();
-    if (e.target.closest("[data-inv-leave]")) return screen(window.ShadowFinanceOpen ? "app" : "welcome");
-    if (e.target.closest("[data-inv-signout]")) {
+    if (on("[data-inv-back]")) return history.back();
+    if (e.target.closest("[data-inv-leave]")) { document.body.classList.remove("inv-light-body"); return screen(window.ShadowFinanceOpen ? "app" : "welcome"); }
+    if (on("[data-inv-signout]")) {
       forget();
       toast(t("ph_signed_out"));
+      document.body.classList.remove("inv-light-body");
       return screen(window.ShadowFinanceOpen ? "app" : "welcome");
     }
   });
@@ -464,41 +1017,46 @@
       const have = Number(f.closest(".inv-photos").dataset.have);
       busy(true);
       try { if (await sendAll(f.getAttribute("data-inv-photo"), take(f.files, MAX_PHOTOS - have))) toast(t("saved")); }
-      finally { busy(false); draw(history.state.inv); }
+      finally { busy(false); redraw(); }
     }
   });
+  document.addEventListener("input", (e) => {   // the dashboard's common items: the search box finds any of them
+    if (!e.target.matches("#inv [data-inv-typefind]")) return;
+    const q = e.target.value.trim().toLowerCase();
+    for (const r of e.target.parentNode.querySelectorAll(".inv-hbar")) r.hidden = q ? !r.dataset.name.includes(q) : "more" in r.dataset;
+  });
   document.addEventListener("input", (e) => {   // many at once: no photos (they would not show 200 items)
-    if (!e.target.matches("#inv [data-inv-add] input[name=count]")) return;
+    if (!e.target.matches("#inv [data-inv-item] input[name=count]")) return;
     const many = Number(e.target.value) > 1;
-    if (many && picked.length) { picked = []; tray($("#inv-tray")); }
-    $("#inv-tray").hidden = many;
+    const box = $("#inv-tray");
+    if (!box) return;                            // no "Photos and papers" box: no photos here
+    if (many && picked.length) { picked = []; tray(box); }
+    box.hidden = many;
   });
   document.addEventListener("submit", async (e) => {
     const f = e.target;
-    if (f.matches("[data-inv-add]")) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      const button = f.querySelector("button[type=submit]");
-      if (button.disabled) return;
-      button.disabled = true;                    // a second tap never adds the item twice
+    if (!f.matches("#inv form, #inv-login form")) return;
+    e.preventDefault(); e.stopImmediatePropagation();   // Finance's own form handler never sees these
+    if (f.matches("[data-inv-sheet]")) return f.finish(new FormData(f));
+    if (f.matches("[data-inv-item]")) {
+      const btn = f.querySelector("button[type=submit]");
+      if (btn.disabled) return;
+      btn.disabled = true;                       // a second tap never adds the item twice
       busy(true);
-      try { await addItems(f); } catch (err) { toast(err.message); button.disabled = false; } finally { busy(false); }
+      try { await saveItem(f); } catch (err) { toast(err.message); btn.disabled = false; } finally { busy(false); }
       return;
     }
-    if (f.matches("[data-inv-search]")) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      return go(["search", f.q.value.trim()]);
-    }
+    if (f.matches("[data-inv-search]")) return go(["search", f.q.value.trim()]);
     if (!f.matches("[data-inv-login]")) return;
-    e.preventDefault(); e.stopImmediatePropagation();   // Finance's own form handler never sees it
     if (!BASE || !KEY) return toast("The inventory is not set up in this app yet.");
     busy(true);
     try {
       await token("password", { email: f.email.value.trim().toLowerCase(), password: f.password.value });
       f.reset();
-      me = null;
       await open();
     } catch (err) { toast(err.message); } finally { busy(false); }
   }, true);
 
+  paintLook();
   window.ShadowInventory = { signedIn: () => !!sess, open: () => (sess ? open() : login()) };
 })();

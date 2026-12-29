@@ -1608,5 +1608,706 @@ window.INV_STRINGS = {
   "en": "Sending photo {i} of {n}…",
   "fr": "Envoi de la photo {i} sur {n}…",
   "ar": "إرسال الصورة {i} من {n}…"
+ },
+ "all_schools": {
+  "en": "All schools",
+  "fr": "Toutes les écoles",
+  "ar": "كل المدارس"
+ },
+ "one_school": {
+  "en": "One school",
+  "fr": "Une école",
+  "ar": "مدرسة واحدة"
+ },
+ "role_viewer": {
+  "en": "Viewer",
+  "fr": "Lecture seule",
+  "ar": "اطلاع فقط"
+ },
+ "perm_add": {
+  "en": "Add new items",
+  "fr": "Ajouter des articles",
+  "ar": "إضافة أصناف جديدة"
+ },
+ "perm_add_help": {
+  "en": "One item or 2 to 200 at once",
+  "fr": "Un article ou 2 à 200 d'un coup",
+  "ar": "صنف واحد أو من 2 إلى 200 دفعة واحدة"
+ },
+ "perm_move": {
+  "en": "Move, status, missing",
+  "fr": "Déplacer, statut, manquant",
+  "ar": "نقل، الحالة، مفقود"
+ },
+ "perm_move_help": {
+  "en": "Move to another room, repair, mark missing",
+  "fr": "Changer de salle, à réparer, signaler manquant",
+  "ar": "النقل إلى قاعة أخرى، صيانة، الإبلاغ عن مفقود"
+ },
+ "perm_delete": {
+  "en": "Delete items",
+  "fr": "Supprimer des articles",
+  "ar": "حذف الأصناف"
+ },
+ "perm_delete_help": {
+  "en": "Sends them to the Deleted bin",
+  "fr": "Les envoie à la corbeille",
+  "ar": "يرسلها إلى سلة المحذوفات"
+ },
+ "perm_places": {
+  "en": "Change places",
+  "fr": "Modifier les lieux",
+  "ar": "تعديل الأماكن"
+ },
+ "perm_places_help": {
+  "en": "Rename floors and rooms, delete empty ones, room icons and room photos",
+  "fr": "Renommer étages et salles, supprimer ceux qui sont vides, icônes et photos des salles",
+  "ar": "إعادة تسمية الطوابق والقاعات، حذف الفارغة، أيقونات وصور القاعات"
+ },
+ "perm_history": {
+  "en": "History",
+  "fr": "Historique",
+  "ar": "السجل"
+ },
+ "perm_history_help": {
+  "en": "Who changed what and when",
+  "fr": "Qui a changé quoi et quand",
+  "ar": "من غيّر ماذا ومتى"
+ },
+ "custom": {
+  "en": "Custom",
+  "fr": "Personnalisé",
+  "ar": "مخصص"
+ },
+ "add_person": {
+  "en": "Add a person",
+  "fr": "Ajouter une personne",
+  "ar": "إضافة شخص"
+ },
+ "search_person": {
+  "en": "Search a person…",
+  "fr": "Chercher une personne…",
+  "ar": "ابحث عن شخص…"
+ },
+ "access_on": {
+  "en": "Access on",
+  "fr": "Accès actif",
+  "ar": "الدخول مفعّل"
+ },
+ "access_stopped": {
+  "en": "Access stopped",
+  "fr": "Accès arrêté",
+  "ar": "الدخول موقوف"
+ },
+ "stop_access": {
+  "en": "Stop access",
+  "fr": "Arrêter l'accès",
+  "ar": "إيقاف الدخول"
+ },
+ "may_do": {
+  "en": "What this person may do",
+  "fr": "Ce que cette personne peut faire",
+  "ar": "ما يمكن لهذا الشخص فعله"
+ },
+ "add_role": {
+  "en": "Add role",
+  "fr": "Ajouter un rôle",
+  "ar": "إضافة دور"
+ },
+ "edit_role": {
+  "en": "Change this role",
+  "fr": "Modifier ce rôle",
+  "ar": "تعديل هذا الدور"
+ },
+ "role_name": {
+  "en": "Name of the role",
+  "fr": "Nom du rôle",
+  "ar": "اسم الدور"
+ },
+ "role_in_use": {
+  "en": "Someone has this role: give them another one first.",
+  "fr": "Quelqu'un a ce rôle : donnez-lui d'abord un autre rôle.",
+  "ar": "هناك من يحمل هذا الدور: أعطه دورًا آخر أولًا."
+ },
+ "live_next_tap": {
+  "en": "Live at the person's next tap",
+  "fr": "Actif au prochain geste de la personne",
+  "ar": "يسري عند اللمسة التالية للشخص"
+ },
+ "saved_live": {
+  "en": "Saved. It works at the person's next tap, on the computer and the phone.",
+  "fr": "Enregistré. Actif au prochain geste de la personne, sur l'ordinateur et le téléphone.",
+  "ar": "تم الحفظ. يسري عند اللمسة التالية للشخص، على الحاسوب والهاتف."
+ },
+ "move_status": {
+  "en": "Move, status",
+  "fr": "Déplacer, statut",
+  "ar": "نقل، الحالة"
+ },
+ "ph_login_title": {
+  "en": "Inventory",
+  "fr": "Inventaire",
+  "ar": "الجرد"
+ },
+ "ph_login_sub": {
+  "en": "Sign in with the email and password of your inventory account.",
+  "fr": "Connectez-vous avec l'email et le mot de passe de votre compte d'inventaire.",
+  "ar": "سجّل الدخول ببريد وكلمة مرور حساب الجرد."
+ },
+ "ph_password": {
+  "en": "Password",
+  "fr": "Mot de passe",
+  "ar": "كلمة المرور"
+ },
+ "ph_signin": {
+  "en": "Sign in",
+  "fr": "Se connecter",
+  "ar": "تسجيل الدخول"
+ },
+ "ph_signout": {
+  "en": "Sign out",
+  "fr": "Déconnexion",
+  "ar": "تسجيل الخروج"
+ },
+ "ph_select_school": {
+  "en": "Select a school",
+  "fr": "Choisissez une école",
+  "ar": "اختر مدرسة"
+ },
+ "ph_hello": {
+  "en": "Hello {name}, which school would you like to open?",
+  "fr": "Bonjour {name}, quelle école voulez-vous ouvrir ?",
+  "ar": "مرحبًا {name}، أي مدرسة تريد فتحها؟"
+ },
+ "ph_school_counts": {
+  "en": "{floors} floors · {rooms} rooms · {items} items",
+  "fr": "{floors} étages · {rooms} salles · {items} articles",
+  "ar": "{floors} طوابق · {rooms} قاعات · {items} صنف"
+ },
+ "ph_school_appears": {
+  "en": "A school added on the computer shows up here by itself.",
+  "fr": "Une école ajoutée sur l'ordinateur apparaît ici toute seule.",
+  "ar": "المدرسة المضافة على الحاسوب تظهر هنا تلقائيًا."
+ },
+ "ph_schools": {
+  "en": "Schools",
+  "fr": "Écoles",
+  "ar": "المدارس"
+ },
+ "ph_places": {
+  "en": "Places",
+  "fr": "Lieux",
+  "ar": "الأماكن"
+ },
+ "ph_settings": {
+  "en": "Settings",
+  "fr": "Réglages",
+  "ar": "الإعدادات"
+ },
+ "ph_floors": {
+  "en": "Floors",
+  "fr": "Étages",
+  "ar": "الطوابق"
+ },
+ "ph_floors_n": {
+  "en": "{n} floors",
+  "fr": "{n} étages",
+  "ar": "{n} طوابق"
+ },
+ "ph_rooms": {
+  "en": "Rooms",
+  "fr": "Salles",
+  "ar": "القاعات"
+ },
+ "ph_rooms_n": {
+  "en": "{n} rooms",
+  "fr": "{n} salles",
+  "ar": "{n} قاعات"
+ },
+ "ph_items_n": {
+  "en": "{n} items",
+  "fr": "{n} articles",
+  "ar": "{n} صنف"
+ },
+ "ph_rooms_items": {
+  "en": "{rooms} rooms · {items} items",
+  "fr": "{rooms} salles · {items} articles",
+  "ar": "{rooms} قاعات · {items} صنف"
+ },
+ "ph_missing_n": {
+  "en": "{n} missing",
+  "fr": "{n} manquant(s)",
+  "ar": "{n} مفقود"
+ },
+ "ph_no_rooms_yet": {
+  "en": "No rooms yet",
+  "fr": "Pas encore de salle",
+  "ar": "لا قاعات بعد"
+ },
+ "ph_no_floors": {
+  "en": "No floors yet: add the first one with + Floor.",
+  "fr": "Pas encore d'étage : ajoutez le premier avec + Étage.",
+  "ar": "لا طوابق بعد: أضف الأول بزر + طابق."
+ },
+ "ph_asset": {
+  "en": "Asset",
+  "fr": "Article",
+  "ar": "صنف"
+ },
+ "ph_all": {
+  "en": "All",
+  "fr": "Tous",
+  "ar": "الكل"
+ },
+ "ph_repair": {
+  "en": "To repair",
+  "fr": "À réparer",
+  "ar": "للإصلاح"
+ },
+ "ph_move": {
+  "en": "Move",
+  "fr": "Déplacer",
+  "ar": "نقل"
+ },
+ "ph_missing_q": {
+  "en": "Mark this item as missing?",
+  "fr": "Signaler cet article comme manquant ?",
+  "ar": "الإبلاغ عن هذا الصنف كمفقود؟"
+ },
+ "ph_delete_q": {
+  "en": "Delete {code}? It goes to the Deleted bin.",
+  "fr": "Supprimer {code} ? Il ira dans la corbeille.",
+  "ar": "حذف {code}؟ سيذهب إلى سلة المحذوفات."
+ },
+ "ph_delete_q2": {
+  "en": "Sure? Only the director can bring it back.",
+  "fr": "Vraiment ? Seul le directeur peut le restaurer.",
+  "ar": "هل أنت متأكد؟ المدير وحده يستطيع استرجاعه."
+ },
+ "ph_make_main": {
+  "en": "Make main photo",
+  "fr": "Photo principale",
+  "ar": "اجعلها الصورة الرئيسية"
+ },
+ "ph_remove_photo": {
+  "en": "Remove this photo",
+  "fr": "Retirer cette photo",
+  "ar": "إزالة هذه الصورة"
+ },
+ "ph_department": {
+  "en": "Department",
+  "fr": "Département",
+  "ar": "القسم"
+ },
+ "ph_departments": {
+  "en": "Departments",
+  "fr": "Départements",
+  "ar": "الأقسام"
+ },
+ "ph_responsible": {
+  "en": "Responsible person",
+  "fr": "Responsable",
+  "ar": "المسؤول"
+ },
+ "ph_room_type": {
+  "en": "Room type",
+  "fr": "Type de salle",
+  "ar": "نوع القاعة"
+ },
+ "ph_room_types": {
+  "en": "Room types",
+  "fr": "Types de salles",
+  "ar": "أنواع القاعات"
+ },
+ "ph_categories": {
+  "en": "Categories and item types",
+  "fr": "Catégories et types d'articles",
+  "ar": "الفئات وأنواع الأصناف"
+ },
+ "ph_category": {
+  "en": "Category",
+  "fr": "Catégorie",
+  "ar": "الفئة"
+ },
+ "ph_new_type": {
+  "en": "Item type",
+  "fr": "Type d'article",
+  "ar": "نوع صنف"
+ },
+ "ph_code": {
+  "en": "Code (in the Asset IDs)",
+  "fr": "Code (dans les ID d'articles)",
+  "ar": "الرمز (في معرّفات الأصناف)"
+ },
+ "ph_code_help": {
+  "en": "2 to 5 letters, e.g. IT or FUR. It never changes the IDs already given.",
+  "fr": "2 à 5 lettres, ex. IT ou FUR. Ne change pas les ID déjà donnés.",
+  "ar": "من 2 إلى 5 أحرف، مثل IT أو FUR. لا يغيّر المعرّفات المعطاة سابقًا."
+ },
+ "ph_head": {
+  "en": "Head of department",
+  "fr": "Chef de département",
+  "ar": "رئيس القسم"
+ },
+ "ph_new_floor": {
+  "en": "New floor",
+  "fr": "Nouvel étage",
+  "ar": "طابق جديد"
+ },
+ "ph_edit_floor": {
+  "en": "Change this floor",
+  "fr": "Modifier cet étage",
+  "ar": "تعديل هذا الطابق"
+ },
+ "ph_new_room": {
+  "en": "New room",
+  "fr": "Nouvelle salle",
+  "ar": "قاعة جديدة"
+ },
+ "ph_edit_room": {
+  "en": "Room “{name}”",
+  "fr": "Salle « {name} »",
+  "ar": "القاعة «{name}»"
+ },
+ "ph_type_icon": {
+  "en": "The room type's icon",
+  "fr": "Icône du type de salle",
+  "ar": "أيقونة نوع القاعة"
+ },
+ "ph_order": {
+  "en": "Position (0 = first)",
+  "fr": "Position (0 = premier)",
+  "ar": "الترتيب (0 = الأول)"
+ },
+ "ph_campus": {
+  "en": "Campus",
+  "fr": "Campus",
+  "ar": "الحرم"
+ },
+ "ph_cancel": {
+  "en": "Cancel",
+  "fr": "Annuler",
+  "ar": "إلغاء"
+ },
+ "ph_no_history": {
+  "en": "No changes recorded yet.",
+  "fr": "Aucun changement enregistré.",
+  "ar": "لا تغييرات مسجّلة بعد."
+ },
+ "ph_act_create": {
+  "en": "Created",
+  "fr": "Créé",
+  "ar": "أُنشئ"
+ },
+ "ph_act_change": {
+  "en": "Changed",
+  "fr": "Modifié",
+  "ar": "عُدّل"
+ },
+ "ph_act_delete": {
+  "en": "Deleted",
+  "fr": "Supprimé",
+  "ar": "حُذف"
+ },
+ "ph_act_restore": {
+  "en": "Restored",
+  "fr": "Restauré",
+  "ar": "استُرجع"
+ },
+ "saving": {
+  "en": "Saving…",
+  "fr": "Enregistrement…",
+  "ar": "جارٍ الحفظ…"
+ },
+ "saved_live_short": {
+  "en": "✓ Saved · live at the person's next tap",
+  "fr": "✓ Enregistré · actif au prochain geste de la personne",
+  "ar": "✓ تم الحفظ · يسري عند اللمسة التالية"
+ },
+ "saved_auto": {
+  "en": "Each change saves by itself",
+  "fr": "Chaque changement s'enregistre tout seul",
+  "ar": "كل تغيير يُحفظ تلقائيًا"
+ },
+ "autosave_failed": {
+  "en": "Not saved: check the connection and press Save.",
+  "fr": "Non enregistré : vérifiez la connexion et appuyez sur Enregistrer.",
+  "ar": "لم يُحفظ: تحقق من الاتصال واضغط حفظ."
+ },
+ "grp_places": {
+  "en": "Places",
+  "fr": "Lieux",
+  "ar": "الأماكن"
+ },
+ "grp_items": {
+  "en": "Items",
+  "fr": "Articles",
+  "ar": "الأصناف"
+ },
+ "grp_value": {
+  "en": "Value (DZD)",
+  "fr": "Valeur (DZD)",
+  "ar": "القيمة (دج)"
+ },
+ "grp_dashboard": {
+  "en": "Dashboard",
+  "fr": "Tableau de bord",
+  "ar": "لوحة القيادة"
+ },
+ "grp_export": {
+  "en": "Export",
+  "fr": "Export",
+  "ar": "التصدير"
+ },
+ "grp_history": {
+  "en": "History",
+  "fr": "Historique",
+  "ar": "السجل"
+ },
+ "role_reset": {
+  "en": "Back to the usual ticks of",
+  "fr": "Revenir aux cases habituelles de",
+  "ar": "العودة إلى الخيارات المعتادة لـ"
+ },
+ "perm_add_school": {
+  "en": "Add a school",
+  "fr": "Ajouter une école",
+  "ar": "إضافة مدرسة"
+ },
+ "perm_add_school_help": {
+  "en": "A new school like BIS-Oran or BIS-Algiers (only for people set to All schools)",
+  "fr": "Une nouvelle école comme BIS-Oran ou BIS-Algiers (seulement pour Toutes les écoles)",
+  "ar": "مدرسة جديدة مثل BIS-Oran أو BIS-Algiers (فقط لمن لديه كل المدارس)"
+ },
+ "perm_add_floor": {
+  "en": "Add a floor",
+  "fr": "Ajouter un étage",
+  "ar": "إضافة طابق"
+ },
+ "perm_add_floor_help": {
+  "en": "New floors in their school",
+  "fr": "Nouveaux étages dans leur école",
+  "ar": "طوابق جديدة في مدرستهم"
+ },
+ "perm_add_room": {
+  "en": "Add a room",
+  "fr": "Ajouter une salle",
+  "ar": "إضافة قاعة"
+ },
+ "perm_add_room_help": {
+  "en": "New rooms on a floor",
+  "fr": "Nouvelles salles dans un étage",
+  "ar": "قاعات جديدة في طابق"
+ },
+ "perm_settings": {
+  "en": "Settings",
+  "fr": "Réglages",
+  "ar": "الإعدادات"
+ },
+ "perm_settings_help": {
+  "en": "Categories, item types, room types, departments",
+  "fr": "Catégories, types d'articles, types de salles, départements",
+  "ar": "الفئات، أنواع الأصناف، أنواع القاعات، الأقسام"
+ },
+ "perm_edit": {
+  "en": "Edit existing items",
+  "fr": "Modifier les articles",
+  "ar": "تعديل الأصناف الموجودة"
+ },
+ "perm_edit_help": {
+  "en": "Every field except the value",
+  "fr": "Tous les champs sauf la valeur",
+  "ar": "كل الحقول ما عدا القيمة"
+ },
+ "perm_photos": {
+  "en": "Photos and papers",
+  "fr": "Photos et documents",
+  "ar": "الصور والوثائق"
+ },
+ "perm_photos_help": {
+  "en": "Add, remove or choose the main photo; invoices and warranties",
+  "fr": "Ajouter, retirer ou choisir la photo principale ; factures et garanties",
+  "ar": "إضافة أو إزالة أو اختيار الصورة الرئيسية؛ الفواتير والضمانات"
+ },
+ "perm_restore": {
+  "en": "Restore deleted items",
+  "fr": "Restaurer des articles supprimés",
+  "ar": "استرجاع الأصناف المحذوفة"
+ },
+ "perm_restore_help": {
+  "en": "Items from the Deleted bin, with their photos and papers",
+  "fr": "Articles de la corbeille, avec leurs photos et documents",
+  "ar": "أصناف من سلة المحذوفات مع صورها ووثائقها"
+ },
+ "perm_labels": {
+  "en": "Print labels",
+  "fr": "Imprimer les étiquettes",
+  "ar": "طباعة الملصقات"
+ },
+ "perm_labels_help": {
+  "en": "QR labels for the items",
+  "fr": "Étiquettes QR des articles",
+  "ar": "ملصقات QR للأصناف"
+ },
+ "perm_see_value": {
+  "en": "See values",
+  "fr": "Voir les valeurs",
+  "ar": "رؤية القيم"
+ },
+ "perm_see_value_help": {
+  "en": "The value in DZD of each item",
+  "fr": "La valeur en DZD de chaque article",
+  "ar": "قيمة كل صنف بالدينار"
+ },
+ "perm_type_value": {
+  "en": "Type a value when adding",
+  "fr": "Saisir la valeur à l'ajout",
+  "ar": "إدخال القيمة عند الإضافة"
+ },
+ "perm_type_value_help": {
+  "en": "Without See values, the value is typed but never seen afterwards",
+  "fr": "Sans Voir les valeurs, la valeur est saisie mais jamais revue ensuite",
+  "ar": "بدون رؤية القيم، تُدخل القيمة ولا تُرى بعد ذلك"
+ },
+ "perm_edit_value": {
+  "en": "Change values",
+  "fr": "Modifier les valeurs",
+  "ar": "تعديل القيم"
+ },
+ "perm_edit_value_help": {
+  "en": "Change the value of an item (needs See values)",
+  "fr": "Changer la valeur d'un article (demande Voir les valeurs)",
+  "ar": "تغيير قيمة صنف (يتطلب رؤية القيم)"
+ },
+ "perm_dashboard": {
+  "en": "Dashboard",
+  "fr": "Tableau de bord",
+  "ar": "لوحة القيادة"
+ },
+ "perm_dashboard_help": {
+  "en": "Counts, conditions, rooms, without any money",
+  "fr": "Comptes, états, salles, sans aucun montant",
+  "ar": "الأعداد، الحالات، القاعات، دون أي مبالغ"
+ },
+ "perm_dashboard_value": {
+  "en": "Dashboard money",
+  "fr": "Montants du tableau de bord",
+  "ar": "مبالغ لوحة القيادة"
+ },
+ "perm_dashboard_value_help": {
+  "en": "Total value, value by category, most valuable rooms (needs Dashboard and See values)",
+  "fr": "Valeur totale, par catégorie, salles les plus précieuses (demande Tableau de bord et Voir les valeurs)",
+  "ar": "القيمة الإجمالية، حسب الفئة، أثمن القاعات (يتطلب لوحة القيادة ورؤية القيم)"
+ },
+ "perm_export": {
+  "en": "Export without values",
+  "fr": "Exporter sans valeurs",
+  "ar": "تصدير دون قيم"
+ },
+ "perm_export_help": {
+  "en": "Excel and PDF of schools, floors, rooms and items, no money",
+  "fr": "Excel et PDF des écoles, étages, salles et articles, sans montants",
+  "ar": "إكسل وPDF للمدارس والطوابق والقاعات والأصناف، دون مبالغ"
+ },
+ "perm_export_value": {
+  "en": "Export with values",
+  "fr": "Exporter avec valeurs",
+  "ar": "تصدير مع القيم"
+ },
+ "perm_export_value_help": {
+  "en": "The same files with the values (needs Export and See values)",
+  "fr": "Les mêmes fichiers avec les valeurs (demande Exporter et Voir les valeurs)",
+  "ar": "نفس الملفات مع القيم (يتطلب التصدير ورؤية القيم)"
+ },
+ "ph_dashboard": {
+  "en": "Dashboard",
+  "fr": "Tableau",
+  "ar": "اللوحة"
+ },
+ "ph_overview": {
+  "en": "Overview",
+  "fr": "Aperçu",
+  "ar": "نظرة عامة"
+ },
+ "ph_items": {
+  "en": "Items",
+  "fr": "Articles",
+  "ar": "الأصناف"
+ },
+ "ph_activity": {
+  "en": "Activity",
+  "fr": "Activité",
+  "ar": "النشاط"
+ },
+ "ph_hello_name": {
+  "en": "Hello {name}",
+  "fr": "Bonjour {name}",
+  "ar": "مرحبًا {name}"
+ },
+ "ph_all_fine": {
+  "en": "all is fine",
+  "fr": "tout va bien",
+  "ar": "كل شيء على ما يرام"
+ },
+ "ph_all_fine_but": {
+  "en": "all fine except {n} missing",
+  "fr": "tout va bien sauf {n} manquant(s)",
+  "ar": "كل شيء على ما يرام ما عدا {n} مفقود"
+ },
+ "ph_estimated_value": {
+  "en": "Estimated value",
+  "fr": "Valeur estimée",
+  "ar": "القيمة التقديرية"
+ },
+ "ph_condition": {
+  "en": "Condition",
+  "fr": "État",
+  "ar": "الحالة"
+ },
+ "ph_common_items": {
+  "en": "Common items",
+  "fr": "Articles courants",
+  "ar": "الأصناف الشائعة"
+ },
+ "ph_find_type": {
+  "en": "Find an item type…",
+  "fr": "Chercher un type d'article…",
+  "ar": "ابحث عن نوع صنف…"
+ },
+ "ph_top_rooms": {
+  "en": "Most valuable rooms",
+  "fr": "Salles les plus précieuses",
+  "ar": "أثمن القاعات"
+ },
+ "ph_value_by_cat": {
+  "en": "Value by category",
+  "fr": "Valeur par catégorie",
+  "ar": "القيمة حسب الفئة"
+ },
+ "ph_no_value_yet": {
+  "en": "No values typed yet.",
+  "fr": "Aucune valeur saisie pour l'instant.",
+  "ar": "لم تُدخل أي قيمة بعد."
+ },
+ "ph_no_activity": {
+  "en": "Nothing yet.",
+  "fr": "Rien pour l'instant.",
+  "ar": "لا شيء بعد."
+ },
+ "ph_act_added": {
+  "en": "added",
+  "fr": "ajouté",
+  "ar": "أُضيف"
+ },
+ "ph_act_moved": {
+  "en": "moved",
+  "fr": "déplacé",
+  "ar": "نُقل"
+ },
+ "ph_act_deleted": {
+  "en": "deleted",
+  "fr": "supprimé",
+  "ar": "حُذف"
  }
 };
+window.INV_ICONS = [["🪑", "Chair"], ["🟫", "Table"], ["🗄️", "Desk"], ["📚", "Books"], ["📖", "Open book"], ["✏️", "Pencil"], ["🎓", "Graduation"], ["🏫", "School"], ["📐", "Set square"], ["🌍", "Globe"], ["🧮", "Abacus"], ["⬜", "Whiteboard"], ["🧪", "Test tube"], ["🔬", "Microscope"], ["🧬", "DNA"], ["⚗️", "Flask"], ["🔭", "Telescope"], ["🧲", "Magnet"], ["🛞", "Stool"], ["🤖", "Robot"], ["🔌", "Plug"], ["💻", "Laptop"], ["🖥️", "Screen"], ["📽️", "Projector"], ["🖨️", "Printer"], ["📱", "Phone"], ["🔊", "Speaker"], ["🎧", "Headphones"], ["🩺", "Stethoscope"], ["🩹", "Bandage"], ["🛏️", "Bed"], ["💊", "Medicine"], ["🗂️", "Files"], ["🗃️", "Cupboard"], ["📁", "Folder"], ["💼", "Briefcase"], ["🧾", "Receipt"], ["🔑", "Key"], ["☎️", "Telephone"], ["🏀", "Basketball"], ["⚽", "Football"], ["🟦", "Mat"], ["🏆", "Trophy"], ["🎨", "Palette"], ["🎵", "Music"], ["🎹", "Piano"], ["🥁", "Drum"], ["🎭", "Theatre"], ["🍳", "Kitchen"], ["🍽️", "Dining"], ["🧊", "Fridge"], ["☕", "Coffee"], ["🚻", "Toilets"], ["🧹", "Cleaning"], ["🧽", "Sponge"], ["🔧", "Repairs"], ["🛠️", "Tools"], ["❄️", "Air conditioner"], ["🧯", "Extinguisher"], ["🚪", "Door"], ["📦", "Storage"], ["🚌", "Bus"], ["🚗", "Car"], ["🌳", "Garden"], ["🔒", "Lock"], ["📹", "Camera"], ["🚨", "Alarm"], ["🕌", "Prayer room"], ["🛋️", "Lounge"], ["🧸", "Play"], ["🏢", "Building"], ["🏷️", "Label"], ["⭐", "Star"]];

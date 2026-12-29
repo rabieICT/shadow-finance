@@ -41,22 +41,25 @@
   <button class="btn ph-wide" type="button" data-inv-open>School Inventory · sign in with email</button>
 </section>
 <section class="ph-screen" id="inv-login" hidden>
+  <div class="inv-bar"><span class="grow"></span><span class="inv-seg" role="group" aria-label="FR / ENG"><button type="button" data-inv-lang="fr">FR</button><button type="button" data-inv-lang="en">ENG</button></span>
+    <button class="inv-mode" type="button" data-inv-mode aria-label="Dark / light"></button></div>
   <img class="ph-logo" src="crest.png" alt="School crest">
-  <h1 class="ph-title">Inventory</h1>
-  <p class="ph-sub">Sign in with the email and password of your inventory account.</p>
-  <form data-inv-login><input name="email" type="email" autocomplete="username" placeholder="Email" required>
-    <input name="password" type="password" autocomplete="current-password" placeholder="Password" required>
-    <button class="btn btn-primary ph-wide">Sign in</button></form>
-  <button class="btn ph-wide" type="button" data-inv-leave>Back</button>
+  <h1 class="ph-title" data-inv-t="ph_login_title">Inventaire</h1>
+  <p class="ph-sub" data-inv-t="ph_login_sub">Connectez-vous avec l'email et le mot de passe de votre compte d'inventaire.</p>
+  <form data-inv-login><input name="email" type="email" autocomplete="username" placeholder="Email" data-inv-ph="email" required>
+    <input name="password" type="password" autocomplete="current-password" placeholder="Mot de passe" data-inv-ph="ph_password" required>
+    <button class="btn btn-primary ph-wide" data-inv-t="ph_signin">Se connecter</button></form>
+  <button class="btn ph-wide" type="button" data-inv-leave data-inv-t="back">Retour</button>
 </section>
 <div id="inv" hidden>
-  <header class="ph-top">
-    <button class="icon-btn" type="button" data-inv-back hidden title="Back"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-chevron-left"></use></svg><span class="sr-only">Back</span></button>
-    <button class="icon-btn" type="button" data-inv-leave title="B.I.S Intelligence"><img class="ph-mark" src="crest.png" alt=""><span class="sr-only">B.I.S Intelligence</span></button>
-    <b class="grow ph-ttl" data-inv-title></b>
-    <button class="icon-btn" type="button" data-inv-signout title="Sign out"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-log-out"></use></svg><span class="sr-only">Sign out</span></button>
+  <header class="inv-bar">
+    <button class="inv-crest" type="button" data-inv-leave title="B.I.S Intelligence"><img src="crest.png" alt=""><span class="sr-only">B.I.S Intelligence</span></button>
+    <span class="inv-seg" role="group" aria-label="FR / ENG"><button type="button" data-inv-lang="fr">FR</button><button type="button" data-inv-lang="en">ENG</button></span>
+    <span class="grow"></span>
+    <button class="inv-mode" type="button" data-inv-mode aria-label="Dark / light"></button>
   </header>
-  <main id="inv-main" class="content inv-main"></main>
+  <main id="inv-main" class="inv-main"></main>
+  <nav class="inv-foot" data-inv-foot hidden></nav>
 </div>
 <section class="ph-screen" id="unlock" hidden>
   <img class="ph-logo" src="crest.png" alt="School crest">
