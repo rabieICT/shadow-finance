@@ -225,12 +225,26 @@
       field("lbl_notes", a.notes);
       field("complete", `${a.completeness} %`);
       box.append(dl);
-      if (writes()) box.append(photoButtons("data-inv-photo", a.code));
-      const first = (a.photos || []).sort((x, y) => x.order - y.order)[0];
-      if (first) preview(first).then((url) => {
+      const photos = (a.photos || []).sort((x, y) => x.order - y.order);
+      const strip = el("div", "inv-strip");
+      box.insertBefore(strip, head);
+      photos.forEach((p, i) => preview(p).then((url) => {   // all the previews at once; the main one shown big
         if (!url) return;
-        pic.replaceChildren(Object.assign(el("img"), { src: url, alt: a.name }));
-      });
+        const b = el("button", "inv-tn" + (i === 0 ? " on" : ""));
+        b.type = "button"; b.dataset.invBig = url; b.style.order = i;
+        b.append(Object.assign(el("img"), { src: url, alt: "" }));
+        if (i === 0) b.append(el("span", "inv-main-badge", t("ph_main")));
+        strip.append(b);
+        if (i === 0) pic.replaceChildren(Object.assign(el("img"), { src: url, alt: a.name }));
+      }));
+      strip.hidden = photos.length < 2;
+      if (writes()) {
+        const room = MAX_PHOTOS - photos.length;
+        box.insertBefore(el("p", "xs dim inv-count", `${t("ph_photos")} ${photos.length} / ${MAX_PHOTOS}`), head);
+        const add = photoButtons("data-inv-photo", a.code);
+        add.dataset.have = photos.length;
+        if (room > 0) box.insertBefore(add, head);
+      }
       return box;
     },
   };
@@ -269,26 +283,60 @@
     for (const f of ["brand", "model_name", "serial"]) row("lbl_" + f, input(f));
     row("lbl_notes", Object.assign(el("textarea"), { name: "notes", rows: 2 }));
     Object.assign(row("lbl_count", input("count", "number")), { value: 1, min: 1, max: 200, inputMode: "numeric" });
-    form.append(photoButtons("data-inv-pick"), Object.assign(el("div", "inv-thumb"), { hidden: true }));
+    form.append(Object.assign(el("div", "inv-tray"), { id: "inv-tray" }));
     form.append(Object.assign(el("button", "btn btn-primary ph-wide", t("save")), { type: "submit" }));
     const box = el("div");
     box.append(el("h2", "inv-h", t("add_asset")), form);
-    picked = null;
+    picked = [];
+    tray(form.querySelector("#inv-tray"));
     return box;
   };
   const CONDITIONS = ["new", "good", "fair", "poor", "broken"];
   const STATUSES = ["in_use", "storage", "maintenance", "damaged", "missing", "retired", "written_off"];
   const writes = () => me && me.role !== "founder";
-  let picked = null;                             // the photo chosen on the add page, sent once the item has its ID
-  function photoButtons(data, code) {            // camera, or a picture already on the phone
+  const MAX_PHOTOS = 5;                          // per item (director, 2026-12-29); the first one is the main photo
+  let picked = [];                               // photos chosen on the add page, sent once the item has its ID
+  function photoButtons(data, code) {            // camera (one at a time), or several pictures already on the phone
     const box = el("div", "inv-photos");
     for (const [label, camera] of [["take_photo", true], ["from_gallery", false]]) {
       const l = el("label", "btn", t(label)), f = Object.assign(el("input"), { type: "file", accept: "image/*", hidden: true });
-      if (camera) f.setAttribute("capture", "environment");
+      if (camera) f.setAttribute("capture", "environment"); else f.multiple = true;
       f.setAttribute(data, code || "");
       l.append(f); box.append(l);
     }
     return box;
+  }
+  function tray(box) {                           // the add page's photos: thumbnails with x, the count, the buttons
+    for (const u of box.querySelectorAll("img")) URL.revokeObjectURL(u.src);
+    box.replaceChildren(el("p", "xs dim inv-count", `${t("ph_photos")} ${picked.length} / ${MAX_PHOTOS}`));
+    const strip = el("div", "inv-strip");
+    picked.forEach((file, i) => {
+      const tn = el("div", "inv-tn");
+      tn.append(Object.assign(el("img"), { src: URL.createObjectURL(file), alt: "" }));
+      if (i === 0) tn.append(el("span", "inv-main-badge", t("ph_main")));
+      const x = Object.assign(el("button", "inv-x", "×"), { type: "button", title: t("ph_remove") });
+      x.dataset.invUnpick = i;
+      tn.append(x);
+      strip.append(tn);
+    });
+    if (picked.length) box.append(strip);
+    if (picked.length < MAX_PHOTOS) box.append(photoButtons("data-inv-pick"));
+  }
+  function take(files, room) {                   // at most `room` of the chosen files; say so when some are left out
+    const list = [...files].slice(0, Math.max(0, room));
+    if (files.length > list.length) toast(t("ph_max_photos"));
+    return list;
+  }
+  async function sendAll(code, files) {          // one after the other, in the order chosen: the first stays main
+    let done = 0;
+    try {
+      for (const f of files) {
+        if (files.length > 1) toast(t("ph_sending").replace("{i}", done + 1).replace("{n}", files.length));
+        await sendPhoto(code, f);
+        done += 1;
+      }
+    } catch (e) { toast(`${t("ph_photo_failed")} ${e.message} (${done} / ${files.length})`); return false; }
+    return true;
   }
 
   // Photos, as the computer page shrinks them (static/shadow/js/inventory.js): full = longest side 1 600 px, WebP 0.82
@@ -324,7 +372,7 @@
       await call(`/storage/v1/object/${BUCKET}/${folder}/${key}.${p.ext}`, { method: "POST", body: blob, headers: { "Content-Type": p.type } });
     }
     await rpc("inv_add_photo", { p_code: code, p_room: null, p_key: key, p_ext: p.ext, p_width: p.width, p_height: p.height,
-                                 p_sha256: hex(await crypto.subtle.digest("SHA-256", await p.full.arrayBuffer())) });
+                                 p_sha256: hex(await crypto.subtle.digest("SHA-256", await p.full.arrayBuffer())), p_last: true });
   }
   async function addItems(f) {
     const v = Object.fromEntries(new FormData(f));
@@ -334,11 +382,9 @@
     const codes = await rpc("inv_add_assets", { p: { ...v, school }, how_many: n });
     toast(n > 1 ? t("bulk_saved").replace("{n}", n).replace("{first}", codes[0]).replace("{last}", codes[codes.length - 1])
       : `${t("saved")} ${codes[0]}`);
-    const photo = n === 1 ? picked : null;
-    picked = null;
-    if (photo) {
-      try { await sendPhoto(codes[0], photo); } catch (e) { toast(`${t("ph_photo_failed")} ${e.message}`); }
-    }
+    const files = n === 1 ? picked : [];
+    picked = [];
+    if (files.length && await sendAll(codes[0], files)) toast(`${t("saved")} ${codes[0]}`);
     const view = n === 1 ? ["item", codes[0]] : v.room_id ? ["room", v.room_id] : ["home"];
     history.replaceState({ inv: view }, "");   // Back never reopens the form that was sent
     return draw(view);
@@ -384,6 +430,14 @@
 
   // ── Wiring ────────────────────────────────────────────────────────────────────────────────────────────────────
   document.addEventListener("click", (e) => {
+    const x = e.target.closest("#inv [data-inv-unpick]");   // remove a chosen photo before saving
+    if (x) { picked.splice(Number(x.dataset.invUnpick), 1); return tray($("#inv-tray")); }
+    const big = e.target.closest("#inv [data-inv-big]");    // the card's strip: show this photo big
+    if (big) {
+      $("#inv .inv-pic").replaceChildren(Object.assign(el("img"), { src: big.dataset.invBig, alt: "" }));
+      for (const b of big.parentNode.children) b.classList.toggle("on", b === big);
+      return;
+    }
     const g = e.target.closest("#inv [data-inv-go]");
     if (g) { e.preventDefault(); return go(JSON.parse(g.dataset.invGo)); }
     const s = e.target.closest("#inv [data-inv-school]");
@@ -403,23 +457,21 @@
   });
   document.addEventListener("change", async (e) => {
     const f = e.target;
-    if (f.matches("#inv [data-inv-pick]") && f.files[0]) {     // the add page: shown now, sent after saving
-      picked = f.files[0];
-      const th = $("#inv .inv-thumb"), url = URL.createObjectURL(picked);
-      photoUrls.push(url);
-      th.replaceChildren(Object.assign(el("img"), { src: url, alt: "" }));
-      th.hidden = false;
-    } else if (f.matches("#inv [data-inv-photo]") && f.files[0]) {   // an item's card: sent at once
+    if (f.matches("#inv [data-inv-pick]") && f.files.length) {     // the add page: shown now, sent after saving
+      picked.push(...take(f.files, MAX_PHOTOS - picked.length));
+      tray($("#inv-tray"));
+    } else if (f.matches("#inv [data-inv-photo]") && f.files.length) {   // an item's card: sent at once, after the others
+      const have = Number(f.closest(".inv-photos").dataset.have);
       busy(true);
-      try { await sendPhoto(f.getAttribute("data-inv-photo"), f.files[0]); toast(t("saved")); draw(history.state.inv); }
-      catch (err) { toast(`${t("ph_photo_failed")} ${err.message}`); } finally { busy(false); }
+      try { if (await sendAll(f.getAttribute("data-inv-photo"), take(f.files, MAX_PHOTOS - have))) toast(t("saved")); }
+      finally { busy(false); draw(history.state.inv); }
     }
   });
-  document.addEventListener("input", (e) => {   // many at once: no photo (one photo cannot show 200 items)
+  document.addEventListener("input", (e) => {   // many at once: no photos (they would not show 200 items)
     if (!e.target.matches("#inv [data-inv-add] input[name=count]")) return;
     const many = Number(e.target.value) > 1;
-    $("#inv .inv-photos").hidden = many;
-    if (many) { picked = null; $("#inv .inv-thumb").hidden = true; }
+    if (many && picked.length) { picked = []; tray($("#inv-tray")); }
+    $("#inv-tray").hidden = many;
   });
   document.addEventListener("submit", async (e) => {
     const f = e.target;

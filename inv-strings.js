@@ -1583,5 +1583,30 @@ window.INV_STRINGS = {
   "en": "The photo was not saved:",
   "fr": "La photo n'a pas été enregistrée :",
   "ar": "لم تُحفظ الصورة:"
+ },
+ "ph_photos": {
+  "en": "Photos",
+  "fr": "Photos",
+  "ar": "الصور"
+ },
+ "ph_main": {
+  "en": "Main",
+  "fr": "Principale",
+  "ar": "الرئيسية"
+ },
+ "ph_remove": {
+  "en": "Remove this photo",
+  "fr": "Retirer cette photo",
+  "ar": "إزالة هذه الصورة"
+ },
+ "ph_max_photos": {
+  "en": "Up to 5 photos per item: the others were left out.",
+  "fr": "5 photos au plus par article : les autres sont laissées de côté.",
+  "ar": "5 صور على الأكثر لكل عنصر: لم تُضف الأخرى."
+ },
+ "ph_sending": {
+  "en": "Sending photo {i} of {n}…",
+  "fr": "Envoi de la photo {i} sur {n}…",
+  "ar": "إرسال الصورة {i} من {n}…"
  }
 };
