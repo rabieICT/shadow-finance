@@ -13,6 +13,7 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="css/shadow.css">
+  <link rel="stylesheet" href="css/skins.css">
   <link rel="stylesheet" href="css/finance.css">
   <link rel="stylesheet" href="css/fees.css">
   <link rel="stylesheet" href="css/yearbook.css">
@@ -75,14 +76,16 @@
   <header class="ph-top">
     <button class="icon-btn" type="button" data-back hidden title="Back"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-chevron-left"></use></svg><span class="sr-only">Back</span></button>
     <b class="grow ph-ttl" data-title hidden></b>
-    <div class="grow ph-brand" data-brand><img class="ph-mark" src="crest.png" alt=""><div><b data-who></b><br><span class="xs dim" data-made></span></div></div>
+    <div class="grow ph-brand" data-brand><img class="ph-mark" src="crest.png" alt=""><div class="ph-hello"><b data-who></b><span class="xs dim" data-made></span></div></div>
+    <span class="ph-lang" role="group" aria-label="ENG / FR"><button type="button" data-lang="en">ENG</button><button type="button" data-lang="fr">FR</button></span>
+    <button class="icon-btn ph-mode" type="button" data-look-mode title="Dark / light"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-sun"></use></svg><span class="sr-only">Dark / light</span></button>
     <button class="icon-btn" type="button" data-signout title="Sign out"><svg class="icon icon-sm" aria-hidden="true"><use href="sprite.svg#i-log-out"></use></svg><span class="sr-only">Sign out</span></button>
   </header>
   <section id="home" class="ph-home" aria-label="Sections"></section>
   <main id="page" class="content" hidden></main>
   <nav class="ph-tabs" data-nav aria-label="Menu">
-    <a href="#" data-home aria-current="page"><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-layout-dashboard"></use></svg><span>Home</span></a>
-    <button type="button" data-refresh><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-refresh-cw"></use></svg><span>Update</span></button>
+    <a href="#" data-home aria-current="page"><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-layout-dashboard"></use></svg><span data-tr="Home">Home</span></a>
+    <button type="button" data-refresh><svg class="icon" aria-hidden="true"><use href="sprite.svg#i-refresh-cw"></use></svg><span data-tr="Update">Update</span></button>
   </nav>
 </div>
 <div id="card" class="ph-shade" hidden role="dialog" aria-modal="true" aria-label="Personal card">

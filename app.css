@@ -79,3 +79,39 @@ body.phone #page nav.fin-people { display: none; }
 .ph-splash.can-skip .ph-skip { opacity: .8; }
 .ph-logo { object-fit: contain; }
 .ph-mark { object-fit: contain; }
+/* Home, design 4 (director, 30 Dec): greeting and date on one line each, ENG / FR and dark / light in the bar, the
+   school switch, the boxes (fees collected this trimester, children still to pay, items in the inventory), then every
+   section as a two-column card. Day mode = Shadow's own day colours (css/skins.css, html[data-mode="light"]). */
+.ph-top { gap: var(--s2); }
+.ph-hello { min-width: 0; display: flex; flex-direction: column; }
+.ph-hello b, .ph-hello span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-lang { display: flex; flex: none; padding: 2px; border-radius: 99px; border: 1px solid var(--line-strong); }
+.ph-lang button { min-height: 30px; padding: 4px 8px; border: 0; border-radius: 99px; background: none; color: var(--muted); font: inherit; font-size: .66rem; font-weight: 700; cursor: pointer; }
+.ph-lang button.on { background: var(--cyan); color: var(--bg-1); }
+.ph-top .ph-mode { color: var(--warn); min-width: 40px; }
+.ph-schools { padding: 3px; gap: 3px; border-radius: 14px; background: var(--panel); }
+.ph-schools button { border-radius: 11px; }
+.ph-schools button[aria-pressed="true"] { background: var(--cyan); color: var(--bg-1); }
+.ph-stats { display: grid; grid-template-columns: 1.25fr 1fr; grid-auto-rows: minmax(84px, auto); gap: var(--s2); margin-top: var(--s3); }
+.ph-stats-one { grid-template-columns: 1fr; }
+.ph-big { grid-row: span 2; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 14px; border-radius: 22px; color: #fff; background: linear-gradient(140deg, #0e7490, #1d4ed8 60%, #4338ca); }
+.ph-big::after { content: ""; position: absolute; right: -34px; top: -34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.ph-big small { position: relative; font-size: .68rem; opacity: .9; }
+.ph-pct { position: relative; font-size: 2.5rem; font-weight: 800; line-height: 1; }
+.ph-bar { height: 7px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.ph-bar i { display: block; height: 100%; border-radius: 9px; background: #facc15; }
+.ph-amt { display: block; margin-top: 6px; font-size: .64rem; opacity: .88; }
+.ph-sm { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 10px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
+.ph-sm-t { display: flex; gap: 6px; font-size: .66rem; line-height: 1.25; color: var(--muted); }
+.ph-sm-t .icon { flex: none; width: 16px; height: 16px; color: var(--c); }
+.ph-sm b { font-size: 1.45rem; line-height: 1; }
+.ph-sm b small { font-size: .75rem; color: var(--muted); }
+.fin-inv { --c: #fb923c; --c2: #f97316; }
+.ph-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ph-tile { aspect-ratio: auto; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 58px; padding: 10px 11px; text-align: left; font-size: .76rem; }
+.ph-tile b { font-weight: 600; }
+.ph-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--c, var(--cyan)) 15%, transparent); }
+.ph-tile .icon { width: 19px; height: 19px; }
+:root[data-mode="light"] .ph-top { background: rgba(255, 255, 255, .92); }
+:root[data-mode="light"] .ph-tabs { background: rgba(255, 255, 255, .96); }
+:root[data-mode="light"] .fin-inv { --c: #c2410c; }

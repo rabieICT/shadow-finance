@@ -118,6 +118,7 @@
     $("#inv-login input[name=email]").focus();
   }
   async function open() {
+    try { look = { ...look, ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { /* kept */ }   // changed on the home (app.js)
     busy(true);
     try {
       me = await rpc("inv_who");

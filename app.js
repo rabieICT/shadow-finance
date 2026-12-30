@@ -92,6 +92,45 @@ async function fetchCopy(tok) {
   return (await drive(tok, `/files/${files[0].id}?alt=media`)).arrayBuffer();
 }
 
+// ── ENG / FR and dark / light (director, 30 Dec): one choice for the whole app, the same as the School Inventory's
+// (inventory.js keeps it under the same name), FR and dark unless changed. FR covers the home and the menus; the
+// pages Shadow rendered stay in English. ──────────────────────────────────────────────────────────────────────────
+const LOOK = "bis-inventory-look";
+let look = {};
+function readLook() {
+  try { look = { lang: "fr", mode: "dark", ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { look = { lang: "fr", mode: "dark" }; }
+}
+const FR = {
+  Hello: "Bonjour", Sections: "Rubriques", Home: "Accueil", Update: "Mettre à jour", "Trimester 1": "1er trimestre",
+  "Trimester 2": "2e trimestre", "Trimester 3": "3e trimestre", of: "sur", "Children still to pay": "Enfants qui doivent encore payer",
+  "Items in the inventory": "Articles dans l'inventaire", Inventory: "Inventaire", "Parent fees": "Frais des parents",
+  "Expenses Journal": "Journal des dépenses", Payroll: "Paie", Reports: "Rapports", Overview: "Vue d'ensemble",
+  Families: "Familles", "Fee settings": "Réglages des frais", "Staff files": "Dossiers du personnel", Suppliers: "Fournisseurs",
+  "Cash box": "Caisse", Budget: "Budget", Projection: "Prévisions", "Bank matching": "Rapprochement bancaire", Import: "Import",
+  Accounts: "Comptes", "Exchange rates": "Taux de change", Categories: "Catégories", "Audit trail": "Historique",
+  Users: "Utilisateurs", "Staff list": "Liste du personnel", "Student list": "Liste des élèves",
+  "Staff attendance": "Présences du personnel", "Student attendance": "Présences des élèves", Research: "Recherche",
+  Yearbook: "Album photo", "Document library": "Bibliothèque de documents",
+};
+const tr = (s) => (look.lang === "fr" && FR[s]) || s;
+function paintLook() {
+  document.documentElement.dataset.mode = look.mode;
+  document.documentElement.lang = look.lang;
+  for (const b of document.querySelectorAll("[data-lang]")) b.classList.toggle("on", b.dataset.lang === look.lang);
+  for (const x of document.querySelectorAll("[data-tr]")) x.textContent = tr(x.dataset.tr);
+  const sun = $("[data-look-mode] use");
+  if (sun) sun.setAttribute("href", `sprite.svg#i-${look.mode === "light" ? "moon" : "sun"}`);
+}
+function setLook(change) {
+  readLook();
+  look = { ...look, ...change };
+  localStorage.setItem(LOOK, JSON.stringify(look));
+  paintLook();
+  if (copy && !$("#app").hidden) { if (current) show(current); else home(); }
+}
+readLook();
+paintLook();
+
 // ── Screens ─────────────────────────────────────────────────────────────────────────────────────────────────────
 function screen(id) { for (const s of ["welcome", "unlock", "app", "inv-login", "inv"]) $("#" + s).hidden = s !== id; }
 let toastTimer;
@@ -153,7 +192,7 @@ function show(k) {
   $("#page").innerHTML = copy.pages[k];          // pages rendered by Shadow itself, escaped there, then encrypted
   photos($("#page"));
   const tab = copy.tabs.find(([t]) => t === tabOf(k));
-  $("[data-title]").textContent = tab ? tab[1] : "";
+  $("[data-title]").textContent = tab ? tr(tab[1]) : "";
   homeMode(false);
   window.scrollTo(0, 0);
   const day = $("#page .pa-strip [aria-current]");   // the chosen day in the middle of the day strip
@@ -204,49 +243,83 @@ function tabOf(k) {   // the section a page belongs to: the tab whose first page
   return best;
 }
 
-// ── Home: one tile per section, Finance apart from People and attendance (director's choice, 2026-11-29) and from
-// Research and documents (2026-12-27) ──────────────────────────────────────────────────────────────────────────
+// ── Home (design 4, director 30 Dec): greeting and the copy's date on one line each, the school switch, the boxes
+// (this trimester's fees collected, children still to pay, items in the inventory), then every section as a card:
+// Student list, Staff list, Parent fees, Inventory, Student and Staff attendance, Yearbook first. ─────────────────
+const FIRST = ["student-list", "staff-list", "fees", "inventory", "student-attendance", "staff-attendance", "yearbook"];
 function homeMode(on) {
   $("#home").hidden = !on; $("#page").hidden = on;
   $("[data-brand]").hidden = !on; $("[data-back]").hidden = on; $("[data-title]").hidden = on;
   $("[data-home]").setAttribute("aria-current", on ? "page" : "false");
 }
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text !== undefined ? { textContent: text } : {});
+const svg = (icon) => `<svg class="icon" aria-hidden="true"><use href="sprite.svg#i-${icon}"></use></svg>`;
 function tile([, title, icon, urls, colour]) {
-  const a = document.createElement("a");
-  a.href = "#"; a.className = `ph-tile ${colour || ""}`; a.dataset.urls = JSON.stringify(urls);
-  a.innerHTML = `<svg class="icon" aria-hidden="true"><use href="sprite.svg#i-${icon}"></use></svg>`;
-  a.append(Object.assign(document.createElement("span"), { textContent: title }));
+  const a = el("a", `ph-tile ${colour || ""}`);
+  a.href = "#"; a.dataset.urls = JSON.stringify(urls);
+  a.append(el("span", "ph-ic"), el("b", "", tr(title)));
+  a.firstChild.innerHTML = svg(icon);
   return a;
+}
+const num = (n) => Number(n).toLocaleString("fr-FR").replace(/ | /g, " ");
+function stats(s) {
+  const box = el("div", "ph-stats");
+  if (s.kids !== undefined) {
+    const pct = s.due ? Math.round((100 * s.paid) / s.due) : 0, big = el("div", "ph-big");
+    const bar = el("div", "ph-bar"), fill = el("i");
+    fill.style.width = `${Math.min(pct, 100)}%`;
+    bar.append(fill);
+    big.append(el("small", "", `${tr("Parent fees")} · ${tr(`Trimester ${s.term}`)}`), el("b", "ph-pct", s.due ? `${pct}%` : "—"),
+               el("div", "", ""));
+    big.lastChild.append(bar, el("span", "ph-amt", `${num(s.paid)} ${tr("of")} ${num(s.due)} DZD`));
+    const left = el("div", "ph-sm fin-f");
+    left.append(el("span", "ph-sm-t"), el("b", "", String(s.left)));
+    left.firstChild.innerHTML = svg("users");
+    left.firstChild.append(tr("Children still to pay"));
+    left.lastChild.append(el("small", "", ` / ${s.kids}`));
+    box.append(big, left);
+  }
+  if (s.items !== undefined) {
+    const inv = el("div", "ph-sm fin-inv");
+    inv.append(el("span", "ph-sm-t"), el("b", "", num(s.items)));
+    inv.firstChild.innerHTML = svg("box");
+    inv.firstChild.append(tr("Items in the inventory"));
+    box.append(inv);
+  }
+  box.classList.toggle("ph-stats-one", s.kids === undefined);
+  return box.children.length ? box : null;
 }
 function home() {
   closeCard();
   current = "";
+  readLook(); paintLook();
+  $("[data-who]").textContent = `${tr("Hello")} ${copy.name}`;
+  $("[data-made]").textContent = `${copy.made.slice(0, 10).split("-").reverse().join("/")} ${copy.made.slice(11, 16)}`;
   const tabs = copy.tabs.filter(([, , , urls]) => Object.keys(urls).length), box = $("#home");
   box.replaceChildren();
-  if (copy.schools.length > 1) {                 // the school the tiles open
-    const sw = Object.assign(document.createElement("div"), { className: "ph-schools" });
+  if (copy.schools.length > 1) {                 // the school the tiles and the boxes are for
+    const sw = el("div", "ph-schools");
     for (const [code, label] of copy.schools) {
-      const b = Object.assign(document.createElement("button"), { type: "button", textContent: label });
-      b.dataset.school = code;
+      const b = el("button", "", label);
+      b.type = "button"; b.dataset.school = code;
       b.setAttribute("aria-pressed", code === school ? "true" : "false");
       sw.append(b);
     }
     box.append(sw);
   }
-  for (const [label, mine] of [["Finance", tabs.filter((t) => !["fin-pe", "fin-mo"].includes(t[4]))],
-                               ["People and attendance", tabs.filter((t) => t[4] === "fin-pe")],
-                               ["Research and documents", tabs.filter((t) => t[4] === "fin-mo")]]) {
-    if (!mine.length) continue;
-    const grid = Object.assign(document.createElement("div"), { className: "ph-tiles" });
-    grid.append(...mine.map(tile));
-    box.append(Object.assign(document.createElement("h2"), { className: "ph-group", textContent: label }), grid);
-  }
+  const boxes = (copy.stats || {})[school] && stats(copy.stats[school]);
+  if (boxes) box.append(boxes);
+  const cards = tabs.map((t) => [t[0], tile(t)]);
   if (window.ShadowInventory) {                  // its own door (inventory.js): email + password, live from Supabase
-    const grid = Object.assign(document.createElement("div"), { className: "ph-tiles" }), a = tile([, "School Inventory", "box", {}, "fin-inv"]);
+    const a = tile([, "Inventory", "box", {}, "fin-inv"]);
     delete a.dataset.urls; a.dataset.invOpen = "";
-    grid.append(a);
-    box.append(Object.assign(document.createElement("h2"), { className: "ph-group", textContent: "School Inventory" }), grid);
+    cards.push(["inventory", a]);
   }
+  const rank = (k) => (FIRST.includes(k) ? FIRST.indexOf(k) : FIRST.length);
+  cards.sort((a, b) => rank(a[0]) - rank(b[0]));   // stable: the other sections keep their order after these
+  const grid = el("div", "ph-tiles");
+  grid.append(...cards.map(([, a]) => a));
+  box.append(el("h2", "ph-group", tr("Sections")), grid);
   homeMode(true);
   window.scrollTo(0, 0);
 }
@@ -284,9 +357,6 @@ function filter(box, group) {
   if (hint) hint.hidden = !!q;
 }
 function start() {
-  $("[data-who]").textContent = copy.name;
-  const made = new Date(copy.made);
-  $("[data-made]").textContent = "Updated " + made.toLocaleDateString("en-GB") + " " + made.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   window.ShadowFinanceOpen = true;              // the inventory's crest button comes back here
   school = school || (copy.schools.find(([c]) => c === "bis-algiers") || copy.schools[0] || [""])[0];
   screen("app");
@@ -307,6 +377,9 @@ document.addEventListener("click", (e) => {
     const urls = JSON.parse(t.dataset.urls);
     return go(urls[school] || urls[Object.keys(urls).find((s) => s !== "both")] || Object.values(urls)[0]);
   }
+  const lang = e.target.closest("#app [data-lang]");
+  if (lang) return setLook({ lang: lang.dataset.lang });
+  if (e.target.closest("[data-look-mode]")) return setLook({ mode: look.mode === "light" ? "dark" : "light" });
   const sw = e.target.closest(".ph-schools [data-school]");   // the home screen's switch (pages have data-school too)
   if (sw) { school = sw.dataset.school; return home(); }
   if (e.target.closest("[data-home]")) { e.preventDefault(); if (location.hash) location.hash = ""; return home(); }
