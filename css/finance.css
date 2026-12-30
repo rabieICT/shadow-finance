@@ -363,10 +363,10 @@ a.pp-row:hover, summary.pp-row:hover { border-color: var(--line-strong); }
 .pa-strip a { flex: none; width: 46px; padding: 6px 0; display: flex; flex-direction: column; align-items: center; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; font-size: .68rem; }
 .pa-strip a b { font-size: 1rem; color: var(--text); }
 .pa-strip a[aria-current="page"] { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
-.pa-kpis, .pc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: var(--s3); }
-.pa-kpis div, .pc-kpis div { padding: 8px 4px; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
-.pa-kpis b, .pc-kpis b { display: block; font-size: 1.15rem; }
-.pa-kpis span, .pc-kpis span { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pa-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: var(--s3); }
+.pa-kpis div { padding: 8px 4px; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.pa-kpis b { display: block; font-size: 1.15rem; }
+.pa-kpis span { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .pa-times { font-variant-numeric: tabular-nums; }
 .pa-person summary { list-style: none; }
 .pa-person summary::-webkit-details-marker { display: none; }
@@ -380,17 +380,27 @@ a.pp-row:hover, summary.pp-row:hover { border-color: var(--line-strong); }
 .pa-bar::-webkit-progress-bar { background: var(--panel); border-radius: 8px; }
 .pa-bar::-webkit-progress-value { background: var(--ok); border-radius: 8px; }
 .pa-bar::-moz-progress-bar { background: var(--ok); border-radius: 8px; }
-/* The card: a pop-up over the list on the phone, a page at school. */
+/* The card: a pop-up over the list on the phone, a page at school. "Glass hero" (director, 2026-12-30): the ID photo,
+   blurred, lights the header only; the header clips it and darkens towards its bottom edge, so the boxes below stay
+   plain and easy to read. */
 .pc { max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); }
 .pc-back { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
-.pc-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--s4) var(--s3); border-radius: 20px; border: 1px solid var(--line-strong); background: radial-gradient(120% 80% at 50% 0%, rgba(34, 211, 238, .16), var(--panel) 60%); }
-.pc-photo { width: 132px; height: 160px; border-radius: 18px; overflow: hidden; border: 2px solid var(--cyan); box-shadow: var(--glow); display: grid; place-items: center; background: linear-gradient(135deg, #12406a, #0b2447); }
+.pc-hero { position: relative; isolation: isolate; overflow: hidden; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--s4) var(--s3); border-radius: 22px; border: 1px solid var(--line-strong); background: radial-gradient(120% 80% at 50% 0%, rgba(34, 211, 238, .16), var(--bg-1) 65%); }
+.pc-glow { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: blur(28px) saturate(1.2); transform: scale(1.4); opacity: .4; }
+.pc-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5, 11, 24, .1), rgba(5, 11, 24, .55) 55%, rgba(5, 11, 24, .9)); }
+.pc-photo { width: 116px; height: 116px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(255, 255, 255, .85); box-shadow: 0 8px 28px rgba(0, 0, 0, .55); display: grid; place-items: center; background: linear-gradient(135deg, #12406a, #0b2447); }
 .pc-photo img { width: 100%; height: 100%; object-fit: cover; }
-.pc-photo span { font-family: var(--font-display); font-size: 2.4rem; color: var(--cyan); }
+.pc-photo span { font-family: var(--font-display); font-size: 2.2rem; color: var(--cyan); }
 .pc-name { margin: 6px 0 0; font-size: 1.3rem; line-height: 1.2; }
 .pc-sub { margin: 0; color: var(--muted); font-size: .85rem; }
-.pc-calls { display: flex; gap: var(--s2); flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-.pc-calls .btn { min-height: 44px; }
+.pc-pills { display: flex; gap: 6px; justify-content: center; margin: 2px 0 0; }
+.pc-pills span { padding: 2px 10px; border-radius: 99px; font-size: .7rem; font-weight: 600; color: var(--cyan); background: rgba(34, 211, 238, .14); border: 1px solid rgba(34, 211, 238, .4); }
+.pc-pills .pc-gold { color: var(--warn); background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .4); }
+.pc-call { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; min-height: 48px; padding: 8px 24px; border-radius: 16px; background: #facc15; color: #1a1300; font-weight: 800; text-decoration: none; box-shadow: 0 6px 20px rgba(250, 204, 21, .3); }
+.pc-call span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.pc-call small { font-size: .7rem; font-weight: 600; opacity: .75; }
+.pc-link { display: inline-flex; align-items: center; gap: 6px; color: var(--cyan); text-decoration: none; overflow-wrap: anywhere; }
+.pc-att { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 10px 14px; border-radius: 14px; border: 1px dashed rgba(34, 211, 238, .45); color: var(--cyan); font-weight: 600; text-decoration: none; }
 .pc-box { padding: var(--s3); border-radius: 16px; border: 1px solid var(--line); background: var(--panel); }
 .pc-box h2 { margin: 0 0 var(--s3); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); font-family: var(--font-display); }
 .pc-days { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
@@ -511,7 +521,9 @@ a.pp-row:hover, summary.pp-row:hover { border-color: var(--line-strong); }
 :root[data-mode="light"] table.fin-proj td.fin-now:not(.night-screen, .night-screen *), :root[data-mode="light"] table.fin-proj th.fin-now:not(.night-screen, .night-screen *) { box-shadow: inset 1px 0 0 rgba(34, 211, 238, 0.248), inset -1px 0 0 rgba(34, 211, 238, 0.248); }
 :root[data-mode="light"] table.fin-proj tr.fin-cashrow td:not(.night-screen, .night-screen *) { color: #16112c; }
 :root[data-mode="light"] .pp-av:not(.night-screen, .night-screen *) { background: linear-gradient(135deg, #ddeaf5, #e5edf8); }
-:root[data-mode="light"] .pc-photo:not(.night-screen, .night-screen *) { background: linear-gradient(135deg, #ddeaf5, #e5edf8); }
+:root[data-mode="light"] .pc-hero:not(.night-screen, .night-screen *)::after { background: linear-gradient(180deg, rgba(240, 243, 250, 0.6), rgba(240, 243, 250, 0.6) 55%, rgba(240, 243, 250, 0.9)); }
+:root[data-mode="light"] .pc-photo:not(.night-screen, .night-screen *) { border: 3px solid rgba(204, 204, 204, 0.85); box-shadow: 0 8px 28px rgba(15, 30, 60, 0.121); background: linear-gradient(135deg, #ddeaf5, #e5edf8); }
+:root[data-mode="light"] .pc-call:not(.night-screen, .night-screen *) { box-shadow: 0 6px 20px rgba(250, 204, 21, 0.165); }
 :root[data-mode="light"] .pc-days li:not(.night-screen, .night-screen *) { background: rgba(240, 243, 250, 0.6); }
 :root[data-mode="light"] .fin-mo:not(.night-screen, .night-screen *) { --c: #970c55; --c2: #2f0c97; }
 :root[data-mode="light"] .ybp-photo[aria-pressed="true"]:not(.night-screen, .night-screen *) { border-color: #f2b50d; box-shadow: 0 0 14px rgba(245, 197, 66, 0.248); }
@@ -532,6 +544,7 @@ a.pp-row:hover, summary.pp-row:hover { border-color: var(--line-strong); }
 :root[data-skin="midnight"] .fin-kpi { background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--k) 26%, transparent), transparent 60%), linear-gradient(180deg, #1c3c78, #12244b); }
 :root[data-skin="midnight"] .fin-svg .fin-cdot { fill: #182f5f; }
 :root[data-skin="midnight"] .pp-av { background: linear-gradient(135deg, #12406a, #1d457c); }
+:root[data-skin="midnight"] .pc-hero::after { background: linear-gradient(180deg, rgba(16, 33, 69, 0.1), rgba(16, 33, 69, 0.55) 55%, rgba(16, 33, 69, 0.9)); }
 :root[data-skin="midnight"] .pc-photo { background: linear-gradient(135deg, #12406a, #1d457c); }
 :root[data-skin="midnight"] .pc-days li { background: rgba(16, 33, 69, 0.5); }
 :root[data-skin="midnight"] .ybp-ph { background: linear-gradient(160deg, #1f3570, #1b316d); }
