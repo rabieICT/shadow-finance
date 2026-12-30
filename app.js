@@ -93,12 +93,12 @@ async function fetchCopy(tok) {
 }
 
 // ── ENG / FR and dark / light (director, 30 Dec): one choice for the whole app, the same as the School Inventory's
-// (inventory.js keeps it under the same name), FR and dark unless changed. FR covers the home and the menus; the
-// pages Shadow rendered stay in English. ──────────────────────────────────────────────────────────────────────────
-const LOOK = "bis-inventory-look";
+// (inventory.js keeps it under the same name). Every opening starts in French and day mode; a switch lasts until the
+// app is closed. FR covers the home and the menus; the pages Shadow rendered stay in English. ──────────────────────
+const LOOK = "bis-inventory-look", START = { lang: "fr", mode: "light" };
 let look = {};
 function readLook() {
-  try { look = { lang: "fr", mode: "dark", ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { look = { lang: "fr", mode: "dark" }; }
+  try { look = { ...START, ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { look = { ...START }; }
 }
 const FR = {
   Hello: "Bonjour", Sections: "Rubriques", Home: "Accueil", Update: "Mettre à jour", "Trimester 1": "1er trimestre",
@@ -129,6 +129,8 @@ function setLook(change) {
   if (copy && !$("#app").hidden) { if (current) show(current); else home(); }
 }
 readLook();
+look = { ...look, ...START };                     // the opening: French and day mode again
+localStorage.setItem(LOOK, JSON.stringify(look));
 paintLook();
 
 // ── Screens ─────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@
 // person is read again at every page, so a tick changed or an access stopped in Shadow works at the next tap.
 // Flow: choose a school → its floors (+ Floor) → a floor's rooms (+ Room, ✎ icon) → a room's items (+ Asset) → an item
 // (Edit, Move, Status, Missing, Delete, History). Search and Settings (categories, item types, room types, departments)
-// at the bottom. FR by default, FR / ENG and dark / light at the top, kept on the phone. Plain JavaScript, no library.
+// at the bottom. French and day mode at each opening, FR / ENG and dark / light at the top until the app is closed. Plain JavaScript, no library.
 (() => {
   const CFG = window.SHADOW_PHONE || {};
   const BASE = (CFG.supabaseUrl || "").replace(/\/$/, ""), KEY = CFG.supabaseKey || "", BUCKET = CFG.bucket || "inventory";
@@ -15,10 +15,10 @@
   const KEEP = "bis-inventory", LOOK = "bis-inventory-look";   // the sign-in; the language and dark / light
   const $ = (s, r = document) => r.querySelector(s);
   let sess = null, me = null, school = "", schools = [], campus = "", photoUrls = [];
-  let look = { lang: "fr", mode: "dark" };
+  let look = { lang: "fr", mode: "light" };
   try { sess = JSON.parse(localStorage.getItem(KEEP) || "null"); } catch { sess = null; }
-  try { look = { ...look, ...JSON.parse(localStorage.getItem(LOOK) || "{}") }; } catch { /* the defaults */ }
-  if (!["fr", "en"].includes(look.lang)) look.lang = "fr";
+  // Every opening starts in French and day mode (director, 30 Dec); photos / icons stays as chosen.
+  try { look = { ...JSON.parse(localStorage.getItem(LOOK) || "{}"), lang: "fr", mode: "light" }; } catch { /* the defaults */ }
   school = (sess && sess.school) || "";
 
   const t = (k) => (STRINGS[k] && (STRINGS[k][look.lang] || STRINGS[k].en)) || k;
