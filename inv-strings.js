@@ -1025,9 +1025,9 @@ window.INV_STRINGS = {
   "ar": "عرض عناصرها"
  },
  "no_label_yet": {
-  "en": "No label printed yet",
-  "fr": "Étiquette pas encore imprimée",
-  "ar": "لم يُطبع الملصق بعد"
+  "en": "with no label",
+  "fr": "sans étiquette",
+  "ar": "بدون ملصق"
  },
  "ticked": {
   "en": "ticked",
@@ -1117,7 +1117,7 @@ window.INV_STRINGS = {
  "n_items": {
   "en": "items",
   "fr": "articles",
-  "ar": "عناصر"
+  "ar": "عنصر"
  },
  "n_rooms": {
   "en": "rooms",
@@ -1500,9 +1500,9 @@ window.INV_STRINGS = {
   "ar": "ورقة ملصقات A4"
  },
  "label_roll": {
-  "en": "Label roll 50×30",
-  "fr": "Rouleau 50×30",
-  "ar": "لفافة ملصقات 50×30"
+  "en": "Label roll",
+  "fr": "Rouleau d'étiquettes",
+  "ar": "لفة ملصقات"
  },
  "mark_printed": {
   "en": "Mark as printed",
@@ -1510,9 +1510,9 @@ window.INV_STRINGS = {
   "ar": "تحديد كمطبوعة"
  },
  "print_hint": {
-  "en": "Print at 100 % scale (no \"fit to page\"); each label measures 50 × 30 mm on paper.",
-  "fr": "Imprimez à 100 % (pas « ajuster à la page ») ; chaque étiquette mesure 50 × 30 mm.",
-  "ar": "اطبع بمقياس 100 % (دون «ملاءمة الصفحة»)؛ كل ملصق 50 × 30 مم."
+  "en": "Print at 100 % scale (no \"fit to page\"): each label then measures exactly its size on paper.",
+  "fr": "Imprimez à l'échelle 100 % (pas « ajuster à la page ») : chaque étiquette mesure alors exactement sa taille sur le papier.",
+  "ar": "اطبع بمقياس 100 % (بدون «ملاءمة الصفحة»): يكون لكل ملصق مقاسه بالضبط على الورق."
  },
  "address_warning": {
   "en": "Test labels only: the final server address is not set yet, so these QR codes open this laptop.",
@@ -2348,6 +2348,581 @@ window.INV_STRINGS = {
   "en": "All rooms",
   "fr": "Toutes les salles",
   "ar": "كل القاعات"
+ },
+ "fine": {
+  "en": "fine",
+  "fr": "bon",
+  "ar": "سليم"
+ },
+ "fold_all": {
+  "en": "Fold all / open all",
+  "fr": "Tout replier / tout ouvrir",
+  "ar": "طي الكل / فتح الكل"
+ },
+ "templates": {
+  "en": "Templates",
+  "fr": "Modèles",
+  "ar": "القوالب"
+ },
+ "new_template": {
+  "en": "New template",
+  "fr": "Nouveau modèle",
+  "ar": "قالب جديد"
+ },
+ "default_tpl": {
+  "en": "default",
+  "fr": "par défaut",
+  "ar": "افتراضي"
+ },
+ "code_lbl": {
+  "en": "Code",
+  "fr": "Code",
+  "ar": "الرمز"
+ },
+ "size_lbl": {
+  "en": "Size",
+  "fr": "Taille",
+  "ar": "المقاس"
+ },
+ "custom_size": {
+  "en": "Custom",
+  "fr": "Sur mesure",
+  "ar": "مخصص"
+ },
+ "width_mm": {
+  "en": "Width (mm)",
+  "fr": "Largeur (mm)",
+  "ar": "العرض (مم)"
+ },
+ "height_mm": {
+  "en": "Height (mm)",
+  "fr": "Hauteur (mm)",
+  "ar": "الارتفاع (مم)"
+ },
+ "on_label": {
+  "en": "On the label",
+  "fr": "Sur l'étiquette",
+  "ar": "على الملصق"
+ },
+ "part_crest": {
+  "en": "Crest",
+  "fr": "Blason",
+  "ar": "الشعار"
+ },
+ "part_school": {
+  "en": "School name",
+  "fr": "Nom de l'école",
+  "ar": "اسم المدرسة"
+ },
+ "part_code": {
+  "en": "Asset ID",
+  "fr": "Identifiant",
+  "ar": "رقم الأصل"
+ },
+ "part_name": {
+  "en": "Name",
+  "fr": "Nom",
+  "ar": "الاسم"
+ },
+ "part_category": {
+  "en": "Category",
+  "fr": "Catégorie",
+  "ar": "الفئة"
+ },
+ "part_room": {
+  "en": "Room",
+  "fr": "Salle",
+  "ar": "القاعة"
+ },
+ "part_custom": {
+  "en": "Custom text",
+  "fr": "Texte libre",
+  "ar": "نص حر"
+ },
+ "font": {
+  "en": "Font",
+  "fr": "Police",
+  "ar": "الخط"
+ },
+ "font_sans": {
+  "en": "Inter (plain)",
+  "fr": "Inter (simple)",
+  "ar": "Inter (بسيط)"
+ },
+ "font_mono": {
+  "en": "Consolas (codes)",
+  "fr": "Consolas (codes)",
+  "ar": "Consolas (رموز)"
+ },
+ "font_serif": {
+  "en": "Georgia (classic)",
+  "fr": "Georgia (classique)",
+  "ar": "Georgia (كلاسيكي)"
+ },
+ "font_wide": {
+  "en": "Orbitron (wide)",
+  "fr": "Orbitron (large)",
+  "ar": "Orbitron (عريض)"
+ },
+ "size_pt": {
+  "en": "Size (pt)",
+  "fr": "Taille (pt)",
+  "ar": "الحجم (نقطة)"
+ },
+ "bold": {
+  "en": "Bold",
+  "fr": "Gras",
+  "ar": "عريض"
+ },
+ "align": {
+  "en": "Align",
+  "fr": "Alignement",
+  "ar": "المحاذاة"
+ },
+ "align_left": {
+  "en": "Left",
+  "fr": "Gauche",
+  "ar": "يسار"
+ },
+ "align_center": {
+  "en": "Centre",
+  "fr": "Centre",
+  "ar": "وسط"
+ },
+ "align_right": {
+  "en": "Right",
+  "fr": "Droite",
+  "ar": "يمين"
+ },
+ "custom_ph": {
+  "en": "e.g. Property of BIS · do not remove",
+  "fr": "ex. Propriété de BIS · ne pas retirer",
+  "ar": "مثال: ملك BIS · لا تُزل"
+ },
+ "tpl_name": {
+  "en": "Template name",
+  "fr": "Nom du modèle",
+  "ar": "اسم القالب"
+ },
+ "make_default": {
+  "en": "Use by default",
+  "fr": "Utiliser par défaut",
+  "ar": "استعمال افتراضي"
+ },
+ "save_template": {
+  "en": "Save template",
+  "fr": "Enregistrer le modèle",
+  "ar": "حفظ القالب"
+ },
+ "delete_template": {
+  "en": "Delete this template",
+  "fr": "Supprimer ce modèle",
+  "ar": "حذف هذا القالب"
+ },
+ "confirm_delete_template": {
+  "en": "Delete this template? Labels already printed do not change.",
+  "fr": "Supprimer ce modèle ? Les étiquettes déjà imprimées ne changent pas.",
+  "ar": "حذف هذا القالب؟ الملصقات المطبوعة لا تتغير."
+ },
+ "template_deleted": {
+  "en": "Template deleted.",
+  "fr": "Modèle supprimé.",
+  "ar": "حُذف القالب."
+ },
+ "preview_item": {
+  "en": "Preview item",
+  "fr": "Article d'aperçu",
+  "ar": "عنصر المعاينة"
+ },
+ "sample_item": {
+  "en": "Dell Latitude laptop",
+  "fr": "Ordinateur portable Dell",
+  "ar": "حاسوب محمول Dell"
+ },
+ "sample_room": {
+  "en": "ICT lab",
+  "fr": "Salle informatique",
+  "ar": "قاعة الإعلام الآلي"
+ },
+ "standard_tpl_hint": {
+  "en": "No template saved yet: this is the standard 50 × 30 label. Save it to change it.",
+  "fr": "Aucun modèle enregistré : voici l'étiquette standard 50 × 30. Enregistrez-la pour la modifier.",
+  "ar": "لا يوجد قالب محفوظ: هذا الملصق القياسي 50 × 30. احفظه لتعديله."
+ },
+ "click_part_hint": {
+  "en": "Click a part of the label to change its font and size.",
+  "fr": "Cliquez sur une partie de l'étiquette pour changer sa police et sa taille.",
+  "ar": "انقر على جزء من الملصق لتغيير خطه وحجمه."
+ },
+ "true_size": {
+  "en": "Printed at 100 % it measures exactly",
+  "fr": "Imprimée à 100 %, elle mesure exactement",
+  "ar": "عند الطباعة بنسبة 100 % يكون مقاسه بالضبط"
+ },
+ "what_to_print": {
+  "en": "What to print",
+  "fr": "Quoi imprimer",
+  "ar": "ماذا نطبع"
+ },
+ "how_to_print": {
+  "en": "How",
+  "fr": "Comment",
+  "ar": "كيف"
+ },
+ "by_room": {
+  "en": "Room",
+  "fr": "Salle",
+  "ar": "قاعة"
+ },
+ "by_floor": {
+  "en": "Floor",
+  "fr": "Étage",
+  "ar": "طابق"
+ },
+ "by_building": {
+  "en": "Building",
+  "fr": "Bâtiment",
+  "ar": "مبنى"
+ },
+ "by_campus": {
+  "en": "Campus",
+  "fr": "Campus",
+  "ar": "حرم"
+ },
+ "by_category": {
+  "en": "Category",
+  "fr": "Catégorie",
+  "ar": "فئة"
+ },
+ "by_untagged": {
+  "en": "Not yet tagged",
+  "fr": "Sans étiquette",
+  "ar": "بدون ملصق"
+ },
+ "only_new": {
+  "en": "Only items with no label yet",
+  "fr": "Seulement les articles sans étiquette",
+  "ar": "العناصر التي ليس لها ملصق فقط"
+ },
+ "untagged_all": {
+  "en": "Every item of the school with no label printed yet.",
+  "fr": "Tous les articles de l'école sans étiquette imprimée.",
+  "ar": "كل عناصر المدرسة التي لم يُطبع لها ملصق بعد."
+ },
+ "chosen": {
+  "en": "Chosen",
+  "fr": "Choisis",
+  "ar": "المختار"
+ },
+ "template_lbl": {
+  "en": "Template",
+  "fr": "Modèle",
+  "ar": "القالب"
+ },
+ "paper": {
+  "en": "Paper",
+  "fr": "Papier",
+  "ar": "الورق"
+ },
+ "orientation": {
+  "en": "Orientation",
+  "fr": "Orientation",
+  "ar": "الاتجاه"
+ },
+ "portrait": {
+  "en": "Portrait",
+  "fr": "Portrait",
+  "ar": "عمودي"
+ },
+ "landscape": {
+  "en": "Landscape",
+  "fr": "Paysage",
+  "ar": "أفقي"
+ },
+ "cols": {
+  "en": "Columns",
+  "fr": "Colonnes",
+  "ar": "الأعمدة"
+ },
+ "rows_lbl": {
+  "en": "Rows",
+  "fr": "Lignes",
+  "ar": "الصفوف"
+ },
+ "top_margin": {
+  "en": "Top margin mm",
+  "fr": "Marge haut mm",
+  "ar": "الهامش العلوي مم"
+ },
+ "left_margin": {
+  "en": "Left margin mm",
+  "fr": "Marge gauche mm",
+  "ar": "الهامش الأيسر مم"
+ },
+ "gap_across": {
+  "en": "Gap across mm",
+  "fr": "Écart horizontal mm",
+  "ar": "المسافة الأفقية مم"
+ },
+ "gap_down": {
+  "en": "Gap down mm",
+  "fr": "Écart vertical mm",
+  "ar": "المسافة العمودية مم"
+ },
+ "start_at": {
+  "en": "Start at sticker",
+  "fr": "Commencer à l'étiquette",
+  "ar": "البدء من الملصق"
+ },
+ "start_hint": {
+  "en": "For a half-used sheet: start at the first free sticker (counted left to right, top to bottom).",
+  "fr": "Pour une planche entamée : commencez à la première étiquette libre (de gauche à droite, de haut en bas).",
+  "ar": "لورقة مستعملة جزئيًا: ابدأ من أول ملصق فارغ (من اليسار إلى اليمين ومن الأعلى إلى الأسفل)."
+ },
+ "auto": {
+  "en": "auto",
+  "fr": "auto",
+  "ar": "تلقائي"
+ },
+ "test_sheet": {
+  "en": "Print a test sheet (ruler)",
+  "fr": "Imprimer une page test (règle)",
+  "ar": "طباعة صفحة اختبار (مسطرة)"
+ },
+ "test_hint": {
+  "en": "Test sheet: print it at 100 % on plain paper, lay it on a sticker sheet against the light: the frames must cover the stickers and the line must measure 100 mm.",
+  "fr": "Page test : imprimez-la à 100 % sur papier normal, posez-la sur une planche d'étiquettes à contre-jour : les cadres doivent couvrir les étiquettes et la ligne mesurer 100 mm.",
+  "ar": "صفحة اختبار: اطبعها بنسبة 100 % على ورق عادي وضعها فوق ورقة الملصقات مقابل الضوء: يجب أن تغطي الإطارات الملصقات وأن يكون طول الخط 100 مم."
+ },
+ "page_of": {
+  "en": "Page 1 of",
+  "fr": "Page 1 sur",
+  "ar": "الصفحة 1 من"
+ },
+ "print_n_labels": {
+  "en": "Print",
+  "fr": "Imprimer",
+  "ar": "طباعة"
+ },
+ "labels_word": {
+  "en": "labels",
+  "fr": "étiquettes",
+  "ar": "ملصق"
+ },
+ "nothing_chosen": {
+  "en": "Tick one or more places at the left to see their labels here.",
+  "fr": "Cochez un ou plusieurs lieux à gauche pour voir leurs étiquettes ici.",
+  "ar": "اختر مكانًا أو أكثر على اليسار لرؤية ملصقاتها هنا."
+ },
+ "too_many_labels": {
+  "en": "Only the first 1 000 labels are printed at once: print the rest after.",
+  "fr": "Seules les 1 000 premières étiquettes sont imprimées d'un coup : imprimez le reste ensuite.",
+  "ar": "تُطبع أول 1000 ملصق فقط دفعة واحدة: اطبع الباقي بعد ذلك."
+ },
+ "edit_in_designer": {
+  "en": "Change it in the Label designer",
+  "fr": "Le modifier dans l'éditeur d'étiquettes",
+  "ar": "تعديله في محرر الملصقات"
+ },
+ "labels_mode": {
+  "en": "Labels",
+  "fr": "Étiquettes",
+  "ar": "الملصقات"
+ },
+ "reports_mode": {
+  "en": "Reports",
+  "fr": "Rapports",
+  "ar": "التقارير"
+ },
+ "roll_hint": {
+  "en": "Label roll: one label per page, the page the size of the label (choose that paper size in the printer's settings).",
+  "fr": "Rouleau : une étiquette par page, de la taille de l'étiquette (choisissez ce format dans les réglages de l'imprimante).",
+  "ar": "لفة: ملصق واحد في كل صفحة بمقاس الملصق (اختر هذا المقاس في إعدادات الطابعة)."
+ },
+ "rep_room": {
+  "en": "Room inventory sheet",
+  "fr": "Inventaire de salle",
+  "ar": "جرد القاعة"
+ },
+ "rep_room_help": {
+  "en": "One page per room: IDs, names, quantity, condition, signature lines",
+  "fr": "Une page par salle : identifiants, noms, quantité, état, signatures",
+  "ar": "صفحة لكل قاعة: الأرقام، الأسماء، الكمية، الحالة، التوقيعات"
+ },
+ "rep_full": {
+  "en": "Full inventory",
+  "fr": "Inventaire complet",
+  "ar": "الجرد الكامل"
+ },
+ "rep_full_help": {
+  "en": "Every item by floor and room, with totals",
+  "fr": "Tous les articles par étage et salle, avec totaux",
+  "ar": "كل العناصر حسب الطابق والقاعة مع المجاميع"
+ },
+ "rep_category": {
+  "en": "By category",
+  "fr": "Par catégorie",
+  "ar": "حسب الفئة"
+ },
+ "rep_category_help": {
+  "en": "Counts and value per category and item type",
+  "fr": "Nombres et valeur par catégorie et type d'article",
+  "ar": "الأعداد والقيمة حسب الفئة ونوع العنصر"
+ },
+ "rep_attention": {
+  "en": "Needs attention",
+  "fr": "À surveiller",
+  "ar": "يحتاج متابعة"
+ },
+ "rep_attention_help": {
+  "en": "Missing, damaged, under maintenance",
+  "fr": "Manquants, abîmés, en maintenance",
+  "ar": "مفقود، تالف، قيد الصيانة"
+ },
+ "report_lbl": {
+  "en": "Report",
+  "fr": "Rapport",
+  "ar": "التقرير"
+ },
+ "rooms_all_hint": {
+  "en": "None ticked = every room.",
+  "fr": "Aucune cochée = toutes les salles.",
+  "ar": "بدون اختيار = كل القاعات."
+ },
+ "show_value": {
+  "en": "Show the value",
+  "fr": "Afficher la valeur",
+  "ar": "إظهار القيمة"
+ },
+ "signature_lines": {
+  "en": "Signature lines",
+  "fr": "Lignes de signature",
+  "ar": "خانات التوقيع"
+ },
+ "group_same": {
+  "en": "Group identical items",
+  "fr": "Regrouper les articles identiques",
+  "ar": "تجميع العناصر المتطابقة"
+ },
+ "report_lang": {
+  "en": "Language",
+  "fr": "Langue",
+  "ar": "اللغة"
+ },
+ "print_pdf": {
+  "en": "Print or save as PDF",
+  "fr": "Imprimer ou enregistrer en PDF",
+  "ar": "طباعة أو حفظ PDF"
+ },
+ "pdf_hint": {
+  "en": "To get a PDF, choose \"Save as PDF\" as the printer in the print window.",
+  "fr": "Pour un PDF, choisissez « Enregistrer au format PDF » comme imprimante dans la fenêtre d'impression.",
+  "ar": "للحصول على PDF اختر «حفظ بتنسيق PDF» كطابعة في نافذة الطباعة."
+ },
+ "col_id": {
+  "en": "ID",
+  "fr": "ID",
+  "ar": "الرقم"
+ },
+ "col_item": {
+  "en": "Item",
+  "fr": "Article",
+  "ar": "العنصر"
+ },
+ "col_qty": {
+  "en": "Qty",
+  "fr": "Qté",
+  "ar": "الكمية"
+ },
+ "col_state": {
+  "en": "State",
+  "fr": "État",
+  "ar": "الحالة"
+ },
+ "col_check": {
+  "en": "✓",
+  "fr": "✓",
+  "ar": "✓"
+ },
+ "sig_room": {
+  "en": "Person in charge of the room · name and signature",
+  "fr": "Responsable de salle · nom et signature",
+  "ar": "المسؤول عن القاعة · الاسم والتوقيع"
+ },
+ "sig_head": {
+  "en": "Management · name, signature, stamp",
+  "fr": "Direction · nom, signature, cachet",
+  "ar": "الإدارة · الاسم والتوقيع والختم"
+ },
+ "total_lbl": {
+  "en": "Total",
+  "fr": "Total",
+  "ar": "المجموع"
+ },
+ "no_room": {
+  "en": "No room",
+  "fr": "Sans salle",
+  "ar": "بدون قاعة"
+ },
+ "no_category": {
+  "en": "No category",
+  "fr": "Sans catégorie",
+  "ar": "بدون فئة"
+ },
+ "report_empty": {
+  "en": "Nothing to show for this choice.",
+  "fr": "Rien à afficher pour ce choix.",
+  "ar": "لا شيء لعرضه لهذا الاختيار."
+ },
+ "date_lbl": {
+  "en": "Date",
+  "fr": "Date",
+  "ar": "التاريخ"
+ },
+ "back_print_center": {
+  "en": "Print Center",
+  "fr": "Centre d'impression",
+  "ar": "مركز الطباعة"
+ },
+ "ph_scan": {
+  "en": "Scan",
+  "fr": "Scanner",
+  "ar": "مسح"
+ },
+ "ph_scan_title": {
+  "en": "Scan a label",
+  "fr": "Scanner une étiquette",
+  "ar": "مسح ملصق"
+ },
+ "ph_scan_aim": {
+  "en": "Point at the QR code or the barcode",
+  "fr": "Visez le code QR ou le code-barres",
+  "ar": "وجّه الكاميرا نحو رمز QR أو الرمز الشريطي"
+ },
+ "ph_scan_auto": {
+  "en": "The item opens by itself. Or type its ID:",
+  "fr": "L'article s'ouvre tout seul. Ou tapez son identifiant :",
+  "ar": "يُفتح العنصر تلقائيًا. أو اكتب رقمه:"
+ },
+ "ph_scan_open": {
+  "en": "Open",
+  "fr": "Ouvrir",
+  "ar": "فتح"
+ },
+ "ph_scan_bad": {
+  "en": "This is not an Asset ID (e.g. ORN-IT-00012).",
+  "fr": "Ce n'est pas un identifiant (ex. ORN-IT-00012).",
+  "ar": "هذا ليس رقم أصل (مثال ORN-IT-00012)."
+ },
+ "ph_scan_not_here": {
+  "en": "No such item in your school (another school's label, or a deleted item).",
+  "fr": "Aucun article de ce nom dans votre école (étiquette d'une autre école, ou article supprimé).",
+  "ar": "لا يوجد هذا العنصر في مدرستك (ملصق مدرسة أخرى أو عنصر محذوف)."
+ },
+ "ph_no_camera": {
+  "en": "The camera could not start. Allow the camera for this app, or type the ID below.",
+  "fr": "La caméra n'a pas démarré. Autorisez la caméra pour cette application, ou tapez l'identifiant ci-dessous.",
+  "ar": "لم تبدأ الكاميرا. اسمح للتطبيق باستعمال الكاميرا أو اكتب الرقم أدناه."
  }
 };
 window.INV_ICONS = [["🪑", "Chair"], ["🟫", "Table"], ["🗄️", "Desk"], ["📚", "Books"], ["📖", "Open book"], ["✏️", "Pencil"], ["🎓", "Graduation"], ["🏫", "School"], ["📐", "Set square"], ["🌍", "Globe"], ["🧮", "Abacus"], ["⬜", "Whiteboard"], ["🧪", "Test tube"], ["🔬", "Microscope"], ["🧬", "DNA"], ["⚗️", "Flask"], ["🔭", "Telescope"], ["🧲", "Magnet"], ["🛞", "Stool"], ["🤖", "Robot"], ["🔌", "Plug"], ["💻", "Laptop"], ["🖥️", "Screen"], ["📽️", "Projector"], ["🖨️", "Printer"], ["📱", "Phone"], ["🔊", "Speaker"], ["🎧", "Headphones"], ["🩺", "Stethoscope"], ["🩹", "Bandage"], ["🛏️", "Bed"], ["💊", "Medicine"], ["🗂️", "Files"], ["🗃️", "Cupboard"], ["📁", "Folder"], ["💼", "Briefcase"], ["🧾", "Receipt"], ["🔑", "Key"], ["☎️", "Telephone"], ["🏀", "Basketball"], ["⚽", "Football"], ["🟦", "Mat"], ["🏆", "Trophy"], ["🎨", "Palette"], ["🎵", "Music"], ["🎹", "Piano"], ["🥁", "Drum"], ["🎭", "Theatre"], ["🍳", "Kitchen"], ["🍽️", "Dining"], ["🧊", "Fridge"], ["☕", "Coffee"], ["🚻", "Toilets"], ["🧹", "Cleaning"], ["🧽", "Sponge"], ["🔧", "Repairs"], ["🛠️", "Tools"], ["❄️", "Air conditioner"], ["🧯", "Extinguisher"], ["🚪", "Door"], ["📦", "Storage"], ["🚌", "Bus"], ["🚗", "Car"], ["🌳", "Garden"], ["🔒", "Lock"], ["📹", "Camera"], ["🚨", "Alarm"], ["🕌", "Prayer room"], ["🛋️", "Lounge"], ["🧸", "Play"], ["🏢", "Building"], ["🏷️", "Label"], ["⭐", "Star"]];

@@ -1086,10 +1086,92 @@
     } catch (e) { toast(e.message); } finally { busy(false); }
   }
 
+  // ── Label scan (Step 5c) ──────────────────────────────────────────────────────────────────────────────────────
+  // The camera reads a label: its QR code holds the item's address (…/inventory/a/<ID>/), its Code 128 the Asset ID.
+  // The browser's own BarcodeDetector reads both (Chrome on Android); where it is missing (iPhones) jsQR reads the QR
+  // code (Apache-2.0, loaded only then). A typed Asset ID always works. The item opens in its own school; another
+  // school's label (or a deleted item) is simply not found, the database shows nothing else.
+  function idOf(text) {
+    const m = /\/inventory\/a\/([^/?#]+)/i.exec(text || "");
+    const id = (m ? decodeURIComponent(m[1]) : text || "").trim().toUpperCase();
+    return /^[A-Z]{2,4}-[A-Z0-9]{1,6}-\d{1,7}$/.test(id) ? id : "";
+  }
+  let jsqr;
+  const loadJsQR = () => jsqr || (jsqr = new Promise((ok, bad) => {
+    const s = document.createElement("script");
+    s.src = "jsQR.js"; s.onload = () => ok(window.jsQR); s.onerror = bad;
+    document.head.append(s);
+  }));
+  async function reader() {                      // a function reading one frame of the video: the text found, or nothing
+    if ("BarcodeDetector" in window) {
+      const have = await BarcodeDetector.getSupportedFormats().catch(() => []);
+      const formats = ["qr_code", "code_128"].filter((f) => have.includes(f));
+      if (formats.length) {
+        const d = new BarcodeDetector({ formats });
+        return async (video) => ((await d.detect(video))[0] || {}).rawValue;
+      }
+    }
+    const read = await loadJsQR(), c = document.createElement("canvas"), ctx = c.getContext("2d", { willReadFrequently: true });
+    return async (video) => {
+      const k = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+      if (!video.videoWidth) return "";
+      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+      ctx.drawImage(video, 0, 0, c.width, c.height);
+      const got = read(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
+      return got && got.data;
+    };
+  }
+  async function scanner() {
+    const box = el("div", "inv-scanner"), video = el("video"), top = el("div", "inv-scanbar"), sheet = el("div", "inv-scansheet");
+    video.muted = true; video.playsInline = true; video.setAttribute("playsinline", "");
+    const close = button("✕", "inv-scanx");
+    close.setAttribute("aria-label", t("back"));
+    top.append(close, el("b", "", t("ph_scan_title")));
+    const form = el("form", "inv-scanform"), input = el("input"), send = el("button", "", t("ph_scan_open"));
+    input.placeholder = `${(schools.find((x) => x.key === school) || { code: "ORN" }).code}-IT-00012`;
+    input.autocapitalize = "characters"; input.autocomplete = "off"; input.spellcheck = false;
+    form.append(input, send);
+    sheet.append(el("b", "", t("ph_scan_aim")), el("small", "", t("ph_scan_auto")), form);
+    box.append(video, el("div", "inv-scanframe"), el("i", "inv-scanline"), top, sheet);
+    $("#inv").append(box);                     // inside #inv: its colours (dark / light)
+    let stream, running = true;
+    const stop = () => { running = false; if (stream) stream.getTracks().forEach((x) => x.stop()); box.remove(); };
+    const found = (id) => { stop(); openScanned(id); };
+    close.onclick = stop;
+    form.dataset.invScanform = "";               // sent through the inventory's own submit handler (below)
+    form.finish = () => { const id = idOf(input.value); return id ? found(id) : toast(t("ph_scan_bad")); };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
+      if (!running) return stop();
+      video.srcObject = stream;
+      await video.play();
+      const read = await reader();
+      const loop = async () => {
+        if (!running) return;
+        let id = "";
+        try { id = idOf(await read(video)); } catch { /* the first frames may not be ready */ }
+        return id ? found(id) : setTimeout(loop, 150);
+      };
+      loop();
+    } catch {
+      sheet.prepend(el("p", "inv-scanerr", t("ph_no_camera")));
+    }
+  }
+  async function openScanned(id) {
+    busy(true);
+    try {
+      const [a] = await rest(`inventory_asset?select=school,code&code=eq.${enc(id)}`);
+      if (!a) return toast(t("ph_scan_not_here"));
+      if (a.school !== school) pick(a.school);
+      return go(["item", a.code]);
+    } catch (e) { toast(e.message); } finally { busy(false); }
+  }
+
   // ── Wiring ────────────────────────────────────────────────────────────────────────────────────────────────────
   document.addEventListener("click", (e) => {
     const on = (s) => e.target.closest(`#inv ${s}, #inv-login ${s}`);
     let b;
+    if (on("[data-inv-scan]")) return scanner();
     if ((b = on("[data-inv-lang]"))) { look.lang = b.dataset.invLang; saveLook(); if (!$("#inv").hidden) redraw(); return; }
     if (on("[data-inv-mode]")) { look.mode = look.mode === "light" ? "dark" : "light"; return saveLook(); }
     if (on("[data-inv-pics]")) { look.pics = look.pics === false; saveLook(); return redraw(); }
@@ -1184,6 +1266,7 @@
     if (!f.matches("#inv form, #inv-login form")) return;
     e.preventDefault(); e.stopImmediatePropagation();   // Finance's own form handler never sees these
     if (f.matches("[data-inv-sheet]")) return f.finish(new FormData(f));
+    if (f.matches("[data-inv-scanform]")) return f.finish();
     if (f.matches("[data-inv-item]")) {
       const btn = f.querySelector("button[type=submit]");
       if (btn.disabled) return;
