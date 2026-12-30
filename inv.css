@@ -279,3 +279,13 @@ button.inv-hbar { cursor: pointer; }
 .inv-scanform input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--inv-line); background: var(--inv-panel2); color: var(--inv-text); font: 700 .95rem/1 Consolas, monospace; text-transform: uppercase; }
 .inv-scanform button { padding: 0 18px; border-radius: 12px; border: 0; background: var(--inv-act); color: var(--inv-ink); font: inherit; font-weight: 800; cursor: pointer; }
 .inv-scanerr { margin: 0 0 4px; color: #f87171; font-weight: 600; }
+
+/* Counting a room (Step 7): one line per item, ✓ found (green), ○ not yet, ! of another room (yellow), ? unknown (red). */
+.inv-countbtn { margin-top: 14px; }
+.inv-countscan { margin: 12px 0; }
+.inv-cline { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--inv-line); font-size: .88rem; }
+.inv-cline b { width: 18px; text-align: center; color: var(--inv-muted); }
+.inv-cline.ok b { color: #22c55e; } .inv-cline.warn b { color: #facc15; } .inv-cline.bad b { color: #f87171; }
+.inv-cline small { color: var(--inv-muted); font-size: .72rem; text-align: end; }
+.inv-count .inv-sheetbar { position: sticky; bottom: 70px; margin-top: 14px; padding: 10px 0; background: var(--inv-bg); }
+.inv-radio { display: flex; align-items: center; gap: 10px; padding: 8px 0; }

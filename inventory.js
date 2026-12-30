@@ -172,7 +172,7 @@
     const bar = $("#inv [data-inv-foot]");
     bar.hidden = kind === "schools";
     const tabs = [...(can("dashboard") ? [["dash", "📊", "ph_dashboard", ["dash"]]] : []),
-      ["floors", "🏢", "ph_places", ["floors", "rooms", "room", "item", "add", "edit"]],
+      ["floors", "🏢", "ph_places", ["floors", "rooms", "room", "item", "add", "edit", "count"]],
       ["search", "🔎", "search", ["search"]], ...(can("settings") ? [["settings", "⚙️", "ph_settings", ["settings"]]] : [])];
     bar.replaceChildren(...tabs.map(([to, icon, label, on]) => {
       const b = el("button", on.includes(kind) ? "on" : "");
@@ -362,6 +362,38 @@
         chips.append(button(`${t(label)} ${n}`, "inv-chip" + (g ? "" : " on"), { invFilter: g }));
       }
       box.append(chips, list(rows, t("no_assets_here"), look.pics !== false));
+      if (can("move") && rows.length) box.append(button(`📋 ${t("ph_count")}`, "btn ph-wide inv-countbtn", { invGo: JSON.stringify(["count", r.id]) }));
+      return box;
+    },
+
+    // A room counted by scanning every label (Step 7): ✓ found, ○ not yet, ! of another room, ? unknown. The scans are
+    // kept on the phone until "Finish": approved at once or kept as a draft for the computer (inv_count).
+    async count(id) {
+      const [r] = await rest(`inventory_room?select=id,name,floor:inventory_floor(name)&id=eq.${Number(id)}`);
+      if (!r) throw new Error(t("nothing_found"));
+      const rows = (await restAll(`inventory_asset?select=code,name,status&room_id=eq.${Number(id)}&order=code`))
+        .filter((a) => !["retired", "written_off"].includes(a.status));
+      const c = counting(r.id), here = new Set(rows.map((a) => a.code));
+      const n = rows.filter((a) => c.found.includes(a.code)).length;
+      const box = el("div", "inv-count");
+      box.append(crumbs([r.floor.name, r.name, t("ph_count")]));
+      box.append(head(`${n} / ${rows.length}`, t("ph_count_found")));
+      const bar = el("div", "inv-bars"), s = el("span");
+      s.style.width = `${rows.length ? Math.round((100 * n) / rows.length) : 0}%`; s.style.background = "#22c55e";
+      bar.append(s);
+      box.append(bar, button(`📷 ${t("ph_count_scan")}`, "inv-addbtn ph-wide inv-countscan", { invCountScan: r.id }));
+      const line = (mark, cls, a, sub) => { const d = el("div", `inv-cline ${cls}`); d.append(el("b", "", mark), el("span", "grow", `${a.code} · ${a.name || ""}`)); if (sub) d.append(el("small", "", sub)); return d; };
+      const other = c.found.filter((x) => !here.has(x));
+      if (other.length) {
+        const known = await rest(`inventory_asset?select=code,name,room:inventory_room(name)&school=eq.${enc(school)}&code=in.(${other.map(enc).join(",")})`);
+        const by = Object.fromEntries(known.map((a) => [a.code, a]));
+        for (const x of other) box.append(by[x] ? line("!", "warn", by[x], fill("ph_count_from", { room: by[x].room ? by[x].room.name : "—" })) : line("?", "bad", { code: x }, t("ph_count_unknown")));
+      }
+      for (const a of rows) box.append(line(c.found.includes(a.code) ? "✓" : "○", c.found.includes(a.code) ? "ok" : "", a, a.status === "missing" ? t("st_missing") : ""));
+      const acts = el("div", "inv-sheetbar");
+      acts.append(button(t("ph_count_clear"), "btn", { invCountClear: r.id }), el("span", "grow"),
+        button(`✓ ${t("ph_count_finish")}`, "inv-addbtn", { invCountFinish: r.id }));
+      box.append(acts);
       return box;
     },
 
@@ -1086,6 +1118,36 @@
     } catch (e) { toast(e.message); } finally { busy(false); }
   }
 
+  // ── Counting a room (Step 7) ─────────────────────────────────────────────────────────────────────────────────
+  const COUNT = "bis-inventory-count-";            // the labels scanned so far, per room, kept until Finish
+  function counting(room) {
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem(COUNT + room) || "null"); } catch { c = null; }
+    c = c && Array.isArray(c.found) ? c : { found: [] };
+    c.add = (id) => { if (c.found.includes(id)) return false; c.found.push(id); c.save(); return true; };
+    c.save = () => localStorage.setItem(COUNT + room, JSON.stringify({ found: c.found }));
+    c.clear = () => localStorage.removeItem(COUNT + room);
+    return c;
+  }
+  async function finishCount(room) {
+    const c = counting(room);
+    const v = await sheet(t("ph_count_finish"), (box) => {
+      box.append(el("p", "", fill("ph_count_n", { n: c.found.length })));
+      const pickOne = (value, label, on) => { const l = el("label", "inv-radio"); const i = Object.assign(el("input"), { type: "radio", name: "apply", value, checked: on }); l.append(i, el("span", "", t(label))); box.append(l); };
+      pickOne("1", "ph_count_apply", true);
+      pickOne("", "ph_count_draft", false);
+      box.append(el("small", "inv-hint", t("ph_count_apply_help")));
+    });
+    if (!v) return;
+    busy(true);
+    try {
+      const res = await rpc("inv_count", { p_room: Number(room), p_found: c.found, p_apply: v.get("apply") === "1" });
+      c.clear();
+      toast(v.get("apply") === "1" ? fill("ph_count_done", { m: (res.missing || []).length, v: (res.moved || []).length, a: (res.again || []).length }) : t("ph_count_saved"));
+      await swap(["room", room]);
+    } catch (e) { toast(e.message); } finally { busy(false); }
+  }
+
   // ── Label scan (Step 5c) ──────────────────────────────────────────────────────────────────────────────────────
   // The camera reads a label: its QR code holds the item's address (…/inventory/a/<ID>/), its Code 128 the Asset ID.
   // The browser's own BarcodeDetector reads both (Chrome on Android); where it is missing (iPhones) jsQR reads the QR
@@ -1121,12 +1183,12 @@
       return got && got.data;
     };
   }
-  async function scanner() {
+  async function scanner(each) {                 // each(id): counting, the camera stays open for the next label
     const box = el("div", "inv-scanner"), video = el("video"), top = el("div", "inv-scanbar"), sheet = el("div", "inv-scansheet");
     video.muted = true; video.playsInline = true; video.setAttribute("playsinline", "");
     const close = button("✕", "inv-scanx");
     close.setAttribute("aria-label", t("back"));
-    top.append(close, el("b", "", t("ph_scan_title")));
+    top.append(close, el("b", "", t(each ? "ph_count_scan" : "ph_scan_title")));
     const form = el("form", "inv-scanform"), input = el("input"), send = el("button", "", t("ph_scan_open"));
     input.placeholder = `${(schools.find((x) => x.key === school) || { code: "ORN" }).code}-IT-00012`;
     input.autocapitalize = "characters"; input.autocomplete = "off"; input.spellcheck = false;
@@ -1136,17 +1198,28 @@
     $("#inv").append(box);                     // inside #inv: its colours (dark / light)
     let stream, running = true;
     const stop = () => { running = false; if (stream) stream.getTracks().forEach((x) => x.stop()); box.remove(); };
-    const found = (id) => { stop(); openScanned(id); };
-    close.onclick = stop;
+    let last = "";
+    const found = (id) => {
+      if (!each) { stop(); return openScanned(id); }
+      if (id !== last) { last = id; each(id); }
+      return setTimeout(loop, 400);
+    };
+    close.onclick = () => { stop(); if (each) redraw(); };
+    let loop;
     form.dataset.invScanform = "";               // sent through the inventory's own submit handler (below)
-    form.finish = () => { const id = idOf(input.value); return id ? found(id) : toast(t("ph_scan_bad")); };
+    form.finish = () => {
+      const id = idOf(input.value);
+      if (!id) return toast(t("ph_scan_bad"));
+      if (each) { input.value = ""; return each(id); }
+      return found(id);
+    };
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
       if (!running) return stop();
       video.srcObject = stream;
       await video.play();
       const read = await reader();
-      const loop = async () => {
+      loop = async () => {
         if (!running) return;
         let id = "";
         try { id = idOf(await read(video)); } catch { /* the first frames may not be ready */ }
@@ -1172,6 +1245,12 @@
     const on = (s) => e.target.closest(`#inv ${s}, #inv-login ${s}`);
     let b;
     if (on("[data-inv-scan]")) return scanner();
+    if ((b = on("[data-inv-count-scan]"))) {
+      const c = counting(b.dataset.invCountScan);
+      return scanner((id) => { const fresh = c.add(id); if (navigator.vibrate) navigator.vibrate(fresh ? 60 : [30, 40, 30]); toast(fresh ? `✓ ${id} · ${c.found.length}` : fill("ph_count_twice", { id })); });
+    }
+    if ((b = on("[data-inv-count-finish]"))) return finishCount(b.dataset.invCountFinish);
+    if ((b = on("[data-inv-count-clear]"))) { if (confirm(`${t("ph_count_clear")} ?`)) { counting(b.dataset.invCountClear).clear(); redraw(); } return; }
     if ((b = on("[data-inv-lang]"))) { look.lang = b.dataset.invLang; saveLook(); if (!$("#inv").hidden) redraw(); return; }
     if (on("[data-inv-mode]")) { look.mode = look.mode === "light" ? "dark" : "light"; return saveLook(); }
     if (on("[data-inv-pics]")) { look.pics = look.pics === false; saveLook(); return redraw(); }

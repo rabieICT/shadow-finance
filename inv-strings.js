@@ -2923,6 +2923,966 @@ window.INV_STRINGS = {
   "en": "The camera could not start. Allow the camera for this app, or type the ID below.",
   "fr": "La caméra n'a pas démarré. Autorisez la caméra pour cette application, ou tapez l'identifiant ci-dessous.",
   "ar": "لم تبدأ الكاميرا. اسمح للتطبيق باستعمال الكاميرا أو اكتب الرقم أدناه."
+ },
+ "address": {
+  "en": "Address",
+  "fr": "Adresse",
+  "ar": "العنوان"
+ },
+ "all": {
+  "en": "All",
+  "fr": "Tous",
+  "ar": "الكل"
+ },
+ "analytics": {
+  "en": "Analytics",
+  "fr": "Analyses",
+  "ar": "التحليلات"
+ },
+ "an_by_category": {
+  "en": "Items by category and condition",
+  "fr": "Articles par catégorie et état",
+  "ar": "العناصر حسب الفئة والحالة"
+ },
+ "an_good": {
+  "en": "New or good",
+  "fr": "Neuf ou bon",
+  "ar": "جديد أو جيد"
+ },
+ "an_bad": {
+  "en": "Poor or broken",
+  "fr": "Mauvais ou cassé",
+  "ar": "سيئ أو مكسور"
+ },
+ "an_missing_pct": {
+  "en": "Missing items",
+  "fr": "Articles manquants",
+  "ar": "العناصر المفقودة"
+ },
+ "an_repair_cost": {
+  "en": "Repair costs per month",
+  "fr": "Coût des réparations par mois",
+  "ar": "تكلفة الإصلاحات شهريًا"
+ },
+ "an_repairs": {
+  "en": "Repairs per month",
+  "fr": "Réparations par mois",
+  "ar": "الإصلاحات شهريًا"
+ },
+ "an_replace": {
+  "en": "Replace soon (life over)",
+  "fr": "À remplacer bientôt (durée de vie dépassée)",
+  "ar": "يُستبدل قريبًا (انتهى العمر)"
+ },
+ "an_replace_none": {
+  "en": "Nothing yet: set a life in years per category on the Value page.",
+  "fr": "Rien pour l'instant : indiquez une durée de vie par catégorie sur la page Valeur.",
+  "ar": "لا شيء بعد: حدّد عمرًا بالسنوات لكل فئة في صفحة القيمة."
+ },
+ "an_stock_used": {
+  "en": "Stock used this school year",
+  "fr": "Stock utilisé cette année scolaire",
+  "ar": "المخزون المستعمل هذا العام الدراسي"
+ },
+ "an_warranty": {
+  "en": "Warranty ending within 60 days",
+  "fr": "Garantie qui se termine dans 60 jours",
+  "ar": "ضمان ينتهي خلال 60 يومًا"
+ },
+ "below_min": {
+  "en": "below minimum",
+  "fr": "sous le minimum",
+  "ar": "تحت الحد الأدنى"
+ },
+ "count_add": {
+  "en": "Add the scanned labels",
+  "fr": "Ajouter les étiquettes scannées",
+  "ar": "إضافة الملصقات الممسوحة"
+ },
+ "count_again": {
+  "en": "Missing items found again (back In use)",
+  "fr": "Articles manquants retrouvés (de nouveau En service)",
+  "ar": "عناصر مفقودة وُجدت مجددًا (عادت قيد الاستعمال)"
+ },
+ "count_approve": {
+  "en": "Approve the count",
+  "fr": "Valider le comptage",
+  "ar": "اعتماد الجرد"
+ },
+ "count_approve_q": {
+  "en": "Approve: the ticked items not found become Missing and the ticked items of another room move here. Go on?",
+  "fr": "Valider : les articles cochés non trouvés deviennent Manquants et ceux d'une autre pièce sont déplacés ici. Continuer ?",
+  "ar": "اعتماد: العناصر المحددة غير الموجودة تصبح مفقودة، والعناصر المحددة من غرفة أخرى تُنقل إلى هنا. متابعة؟"
+ },
+ "count_approved": {
+  "en": "Approved",
+  "fr": "Validé",
+  "ar": "معتمد"
+ },
+ "count_done": {
+  "en": "Count approved: {m} marked missing, {v} moved here, {a} found again.",
+  "fr": "Comptage validé : {m} marqués manquants, {v} déplacés ici, {a} retrouvés.",
+  "ar": "تم اعتماد الجرد: {m} مفقودة، {v} نُقلت إلى هنا، {a} وُجدت مجددًا."
+ },
+ "count_draft": {
+  "en": "Draft",
+  "fr": "Brouillon",
+  "ar": "مسودة"
+ },
+ "count_elsewhere": {
+  "en": "Found here, belongs to another room",
+  "fr": "Trouvés ici, appartiennent à une autre pièce",
+  "ar": "وُجدت هنا وتنتمي لغرفة أخرى"
+ },
+ "count_found": {
+  "en": "Found",
+  "fr": "Trouvés",
+  "ar": "موجودة"
+ },
+ "count_found_of": {
+  "en": "items of this room found",
+  "fr": "articles de cette pièce trouvés",
+  "ar": "عناصر هذه الغرفة الموجودة"
+ },
+ "count_new": {
+  "en": "Count a room",
+  "fr": "Compter une pièce",
+  "ar": "جرد غرفة"
+ },
+ "count_none": {
+  "en": "No count yet.",
+  "fr": "Aucun comptage pour l'instant.",
+  "ar": "لا يوجد جرد بعد."
+ },
+ "count_not_found": {
+  "en": "Not found",
+  "fr": "Non trouvés",
+  "ar": "غير موجودة"
+ },
+ "count_note": {
+  "en": "Room by room: scan every label (phone camera, or a barcode reader on this computer). Nothing changes until you approve the count.",
+  "fr": "Pièce par pièce : scannez chaque étiquette (caméra du téléphone ou lecteur de code-barres sur cet ordinateur). Rien ne change avant la validation.",
+  "ar": "غرفة بغرفة: امسح كل ملصق (كاميرا الهاتف أو قارئ الرموز على هذا الحاسوب). لا يتغير شيء قبل اعتماد الجرد."
+ },
+ "count_nothing_yet": {
+  "en": "Nothing scanned yet.",
+  "fr": "Rien de scanné pour l'instant.",
+  "ar": "لم يُمسح شيء بعد."
+ },
+ "count_of": {
+  "en": "Count",
+  "fr": "Comptage",
+  "ar": "جرد"
+ },
+ "count_phone_hint": {
+  "en": "On the phone: open the room and press Count this room.",
+  "fr": "Sur le téléphone : ouvrez la pièce et appuyez sur Compter cette pièce.",
+  "ar": "على الهاتف: افتح الغرفة واضغط جرد هذه الغرفة."
+ },
+ "count_res_missing": {
+  "en": "Marked missing",
+  "fr": "Marqués manquants",
+  "ar": "سُجلت مفقودة"
+ },
+ "count_res_moved": {
+  "en": "Moved here",
+  "fr": "Déplacés ici",
+  "ar": "نُقلت إلى هنا"
+ },
+ "count_res_again": {
+  "en": "Found again",
+  "fr": "Retrouvés",
+  "ar": "وُجدت مجددًا"
+ },
+ "count_scan": {
+  "en": "Scan or type the labels",
+  "fr": "Scannez ou tapez les étiquettes",
+  "ar": "امسح الملصقات أو اكتبها"
+ },
+ "count_scan_ph": {
+  "en": "One Asset ID a line (a barcode reader types it here)",
+  "fr": "Un identifiant par ligne (un lecteur de code-barres l'écrit ici)",
+  "ar": "رمز واحد في كل سطر (قارئ الرموز يكتبه هنا)"
+ },
+ "count_scanned": {
+  "en": "Scanned",
+  "fr": "Scannés",
+  "ar": "ممسوحة"
+ },
+ "count_sheet": {
+  "en": "Print the count sheet",
+  "fr": "Imprimer la feuille de comptage",
+  "ar": "طباعة ورقة الجرد"
+ },
+ "count_start": {
+  "en": "Start the count",
+  "fr": "Commencer le comptage",
+  "ar": "بدء الجرد"
+ },
+ "count_still_missing": {
+  "en": "Already missing, still not found",
+  "fr": "Déjà manquants, toujours pas trouvés",
+  "ar": "مفقودة سابقًا ولم تُوجد بعد"
+ },
+ "count_unknown": {
+  "en": "Labels not found in this school",
+  "fr": "Étiquettes inconnues dans cette école",
+  "ar": "ملصقات غير موجودة في هذه المدرسة"
+ },
+ "count_will_miss": {
+  "en": "will be marked Missing",
+  "fr": "sera marqué Manquant",
+  "ar": "سيُسجل مفقودًا"
+ },
+ "count_will_move": {
+  "en": "will move here",
+  "fr": "sera déplacé ici",
+  "ar": "سيُنقل إلى هنا"
+ },
+ "date": {
+  "en": "Date",
+  "fr": "Date",
+  "ar": "التاريخ"
+ },
+ "export_lists": {
+  "en": "Export",
+  "fr": "Exporter",
+  "ar": "تصدير"
+ },
+ "grp_office": {
+  "en": "Office",
+  "fr": "Bureau",
+  "ar": "مكتب"
+ },
+ "grp_cleaning": {
+  "en": "Cleaning",
+  "fr": "Nettoyage",
+  "ar": "تنظيف"
+ },
+ "grp_classroom": {
+  "en": "Classroom",
+  "fr": "Classe",
+  "ar": "قسم دراسي"
+ },
+ "grp_kitchen": {
+  "en": "Kitchen",
+  "fr": "Cuisine",
+  "ar": "مطبخ"
+ },
+ "grp_medical": {
+  "en": "Medical",
+  "fr": "Infirmerie",
+  "ar": "طبي"
+ },
+ "grp_other": {
+  "en": "Other",
+  "fr": "Autre",
+  "ar": "أخرى"
+ },
+ "imp_add": {
+  "en": "Add the ticked rows",
+  "fr": "Ajouter les lignes cochées",
+  "ar": "إضافة الأسطر المحددة"
+ },
+ "imp_add_help": {
+  "en": "Each row becomes a new item with its own Asset ID, ready for labels.",
+  "fr": "Chaque ligne devient un nouvel article avec son identifiant, prêt pour les étiquettes.",
+  "ar": "يصبح كل سطر عنصرًا جديدًا برمزه الخاص، جاهزًا للملصقات."
+ },
+ "imp_add_q": {
+  "en": "Add the ticked rows as new items?",
+  "fr": "Ajouter les lignes cochées comme nouveaux articles ?",
+  "ar": "إضافة الأسطر المحددة كعناصر جديدة؟"
+ },
+ "imp_added": {
+  "en": "added",
+  "fr": "ajoutés",
+  "ar": "أُضيفت"
+ },
+ "imp_bad_name": {
+  "en": "no name",
+  "fr": "pas de nom",
+  "ar": "بلا اسم"
+ },
+ "imp_bad_room": {
+  "en": "room not found: pick one",
+  "fr": "pièce introuvable : choisissez-en une",
+  "ar": "الغرفة غير موجودة: اختر واحدة"
+ },
+ "imp_bad_category": {
+  "en": "category not found: pick one",
+  "fr": "catégorie introuvable : choisissez-en une",
+  "ar": "الفئة غير موجودة: اختر واحدة"
+ },
+ "imp_columns_note": {
+  "en": "Which column of the file holds each field. Shadow guessed from the titles; only the name is needed.",
+  "fr": "Quelle colonne du fichier contient chaque champ. Shadow a deviné d'après les titres ; seul le nom est obligatoire.",
+  "ar": "أي عمود في الملف يحتوي كل حقل. خمّن النظام من العناوين؛ الاسم وحده مطلوب."
+ },
+ "imp_left_empty": {
+  "en": "left empty (not understood)",
+  "fr": "laissé vide (non compris)",
+  "ar": "تُرك فارغًا (غير مفهوم)"
+ },
+ "imp_more": {
+  "en": "Also add the new rows not shown:",
+  "fr": "Ajouter aussi les nouvelles lignes non affichées :",
+  "ar": "أضف أيضًا الأسطر الجديدة غير المعروضة:"
+ },
+ "imp_new": {
+  "en": "New",
+  "fr": "Nouveaux",
+  "ar": "جديدة"
+ },
+ "imp_no_price": {
+  "en": "You cannot type values: the value column will not be imported.",
+  "fr": "Vous ne pouvez pas saisir de valeurs : la colonne valeur ne sera pas importée.",
+  "ar": "لا يمكنك إدخال القيم: لن يُستورد عمود القيمة."
+ },
+ "imp_problem": {
+  "en": "Problems",
+  "fr": "Problèmes",
+  "ar": "مشاكل"
+ },
+ "imp_result": {
+  "en": "Result",
+  "fr": "Résultat",
+  "ar": "النتيجة"
+ },
+ "imp_step_columns": {
+  "en": "Columns",
+  "fr": "Colonnes",
+  "ar": "الأعمدة"
+ },
+ "imp_step_file": {
+  "en": "File",
+  "fr": "Fichier",
+  "ar": "الملف"
+ },
+ "imp_step_review": {
+  "en": "Review",
+  "fr": "Vérification",
+  "ar": "المراجعة"
+ },
+ "imp_there": {
+  "en": "Already there",
+  "fr": "Déjà présents",
+  "ar": "موجودة سابقًا"
+ },
+ "imp_tick": {
+  "en": "Add this row",
+  "fr": "Ajouter cette ligne",
+  "ar": "إضافة هذا السطر"
+ },
+ "imp_to_review": {
+  "en": "Review the rows",
+  "fr": "Vérifier les lignes",
+  "ar": "مراجعة الأسطر"
+ },
+ "imp_name": {
+  "en": "Name",
+  "fr": "Nom",
+  "ar": "الاسم"
+ },
+ "imp_code": {
+  "en": "Asset ID (to find items already there)",
+  "fr": "Identifiant (pour repérer les articles déjà présents)",
+  "ar": "الرمز (لمعرفة العناصر الموجودة)"
+ },
+ "imp_category": {
+  "en": "Category",
+  "fr": "Catégorie",
+  "ar": "الفئة"
+ },
+ "imp_item_type": {
+  "en": "Item type",
+  "fr": "Type d'article",
+  "ar": "نوع العنصر"
+ },
+ "imp_room": {
+  "en": "Room",
+  "fr": "Pièce",
+  "ar": "الغرفة"
+ },
+ "imp_brand": {
+  "en": "Brand",
+  "fr": "Marque",
+  "ar": "العلامة"
+ },
+ "imp_model_name": {
+  "en": "Model",
+  "fr": "Modèle",
+  "ar": "الطراز"
+ },
+ "imp_serial": {
+  "en": "Serial number",
+  "fr": "Numéro de série",
+  "ar": "الرقم التسلسلي"
+ },
+ "imp_condition": {
+  "en": "Condition",
+  "fr": "État",
+  "ar": "الحالة"
+ },
+ "imp_status": {
+  "en": "Status",
+  "fr": "Statut",
+  "ar": "الوضع"
+ },
+ "imp_purchase_date": {
+  "en": "Purchase date",
+  "fr": "Date d'achat",
+  "ar": "تاريخ الشراء"
+ },
+ "imp_price": {
+  "en": "Value",
+  "fr": "Valeur",
+  "ar": "القيمة"
+ },
+ "imp_supplier": {
+  "en": "Supplier",
+  "fr": "Fournisseur",
+  "ar": "المورد"
+ },
+ "imp_warranty_until": {
+  "en": "Warranty until",
+  "fr": "Garantie jusqu'au",
+  "ar": "الضمان حتى"
+ },
+ "imp_description": {
+  "en": "Description",
+  "fr": "Description",
+  "ar": "الوصف"
+ },
+ "imp_notes": {
+  "en": "Notes",
+  "fr": "Notes",
+  "ar": "ملاحظات"
+ },
+ "import_added": {
+  "en": "{n} items added ({s} rows left out: room or category still to pick).",
+  "fr": "{n} articles ajoutés ({s} lignes laissées : pièce ou catégorie à choisir).",
+  "ar": "أُضيف {n} عنصرًا ({s} أسطر تُركت: الغرفة أو الفئة لم تُختر)."
+ },
+ "import_file": {
+  "en": "Excel or CSV file",
+  "fr": "Fichier Excel ou CSV",
+  "ar": "ملف Excel أو CSV"
+ },
+ "import_note": {
+  "en": "An Excel (.xlsx) or CSV list of items, one a row, with titles on the first row. Nothing is saved before you review it and tick the rows.",
+  "fr": "Une liste d'articles Excel (.xlsx) ou CSV, un par ligne, avec les titres sur la première ligne. Rien n'est enregistré avant votre vérification.",
+  "ar": "قائمة عناصر Excel أو CSV، عنصر في كل سطر، والعناوين في السطر الأول. لا يُحفظ شيء قبل مراجعتك وتحديد الأسطر."
+ },
+ "import_read": {
+  "en": "Read the file",
+  "fr": "Lire le fichier",
+  "ar": "قراءة الملف"
+ },
+ "import_recent": {
+  "en": "Last files",
+  "fr": "Derniers fichiers",
+  "ar": "آخر الملفات"
+ },
+ "import_title": {
+  "en": "Import",
+  "fr": "Importer",
+  "ar": "استيراد"
+ },
+ "import_too_big": {
+  "en": "Too many rows (limit 5 000): split the file.",
+  "fr": "Trop de lignes (limite 5 000) : divisez le fichier.",
+  "ar": "أسطر كثيرة جدًا (الحد 5000): قسّم الملف."
+ },
+ "last_move": {
+  "en": "Last move",
+  "fr": "Dernier mouvement",
+  "ar": "آخر حركة"
+ },
+ "life_help": {
+  "en": "Life in years per category: the value drops by the same amount every year to 0. Empty = no drop.",
+  "fr": "Durée de vie en années par catégorie : la valeur baisse du même montant chaque année jusqu'à 0. Vide = pas de baisse.",
+  "ar": "العمر بالسنوات لكل فئة: تنخفض القيمة بالمقدار نفسه كل سنة حتى الصفر. فارغ = بلا انخفاض."
+ },
+ "life_years": {
+  "en": "Life (years)",
+  "fr": "Durée de vie (ans)",
+  "ar": "العمر (سنوات)"
+ },
+ "line_assets": {
+  "en": "New items",
+  "fr": "Nouveaux articles",
+  "ar": "عناصر جديدة"
+ },
+ "line_help": {
+  "en": "New items are registered at once with their price, date and supplier, ready for labels. Stock: the quantity goes up.",
+  "fr": "Les nouveaux articles sont enregistrés aussitôt avec prix, date et fournisseur, prêts pour les étiquettes. Stock : la quantité augmente.",
+  "ar": "تُسجل العناصر الجديدة فورًا بسعرها وتاريخها ومورّدها، جاهزة للملصقات. المخزون: تزداد الكمية."
+ },
+ "line_stock": {
+  "en": "Stock",
+  "fr": "Stock",
+  "ar": "مخزون"
+ },
+ "line_text": {
+  "en": "What was bought",
+  "fr": "Ce qui a été acheté",
+  "ar": "ما تم شراؤه"
+ },
+ "minimum": {
+  "en": "Minimum",
+  "fr": "Minimum",
+  "ar": "الحد الأدنى"
+ },
+ "moved_n": {
+  "en": "{n} items moved to {school}.",
+  "fr": "{n} articles déplacés vers {school}.",
+  "ar": "نُقل {n} عنصرًا إلى {school}."
+ },
+ "no_price_short": {
+  "en": "no value",
+  "fr": "sans valeur",
+  "ar": "بلا قيمة"
+ },
+ "not_enough": {
+  "en": "Not enough in stock (left: {n}).",
+  "fr": "Pas assez en stock (reste : {n}).",
+  "ar": "المخزون غير كافٍ (المتبقي: {n})."
+ },
+ "on_date": {
+  "en": "on",
+  "fr": "au",
+  "ar": "في"
+ },
+ "phone": {
+  "en": "Phone",
+  "fr": "Téléphone",
+  "ar": "الهاتف"
+ },
+ "pick_product": {
+  "en": "Pick a product or type its name.",
+  "fr": "Choisissez un produit ou tapez son nom.",
+  "ar": "اختر منتجًا أو اكتب اسمه."
+ },
+ "places_over_time": {
+  "en": "Places over time",
+  "fr": "Emplacements successifs",
+  "ar": "الأماكن عبر الزمن"
+ },
+ "product": {
+  "en": "Product",
+  "fr": "Produit",
+  "ar": "المنتج"
+ },
+ "product_details": {
+  "en": "Details",
+  "fr": "Détails",
+  "ar": "التفاصيل"
+ },
+ "product_from_text": {
+  "en": "New product (the name above)",
+  "fr": "Nouveau produit (le nom ci-dessus)",
+  "ar": "منتج جديد (الاسم أعلاه)"
+ },
+ "product_new": {
+  "en": "Product",
+  "fr": "Produit",
+  "ar": "منتج"
+ },
+ "purchase_add_line": {
+  "en": "Add a line",
+  "fr": "Ajouter une ligne",
+  "ar": "إضافة سطر"
+ },
+ "purchase_lines": {
+  "en": "Lines",
+  "fr": "Lignes",
+  "ar": "الأسطر"
+ },
+ "purchase_new": {
+  "en": "New purchase",
+  "fr": "Nouvel achat",
+  "ar": "شراء جديد"
+ },
+ "purchase_no_lines": {
+  "en": "No line yet.",
+  "fr": "Aucune ligne pour l'instant.",
+  "ar": "لا أسطر بعد."
+ },
+ "purchase_none": {
+  "en": "No purchase yet.",
+  "fr": "Aucun achat pour l'instant.",
+  "ar": "لا مشتريات بعد."
+ },
+ "purchase_note": {
+  "en": "A purchase from a supplier: its lines register new items or bring stock in.",
+  "fr": "Un achat chez un fournisseur : ses lignes enregistrent de nouveaux articles ou font entrer du stock.",
+  "ar": "شراء من مورد: أسطره تسجل عناصر جديدة أو تُدخل مخزونًا."
+ },
+ "purchase_pick": {
+  "en": "Choose a purchase.",
+  "fr": "Choisissez un achat.",
+  "ar": "اختر عملية شراء."
+ },
+ "purchase_ref": {
+  "en": "Invoice number",
+  "fr": "Numéro de facture",
+  "ar": "رقم الفاتورة"
+ },
+ "purchases": {
+  "en": "Purchases",
+  "fr": "Achats",
+  "ar": "المشتريات"
+ },
+ "qty": {
+  "en": "Quantity",
+  "fr": "Quantité",
+  "ar": "الكمية"
+ },
+ "qty_help": {
+  "en": "Type a quantity above 0.",
+  "fr": "Tapez une quantité supérieure à 0.",
+  "ar": "اكتب كمية أكبر من صفر."
+ },
+ "qty_now": {
+  "en": "Quantity now",
+  "fr": "Quantité actuelle",
+  "ar": "الكمية الحالية"
+ },
+ "rep_back": {
+  "en": "Back in use",
+  "fr": "De retour",
+  "ar": "عاد للاستعمال"
+ },
+ "rep_by": {
+  "en": "Repaired by",
+  "fr": "Réparé par",
+  "ar": "أصلحه"
+ },
+ "rep_by_ph": {
+  "en": "Who repairs (person or company)",
+  "fr": "Qui répare (personne ou société)",
+  "ar": "من يصلح (شخص أو شركة)"
+ },
+ "rep_close": {
+  "en": "Back in use",
+  "fr": "Remis en service",
+  "ar": "أُعيد للاستعمال"
+ },
+ "rep_close_title": {
+  "en": "It is back",
+  "fr": "Il est revenu",
+  "ar": "لقد عاد"
+ },
+ "rep_closed": {
+  "en": "Closed",
+  "fr": "Terminées",
+  "ar": "منتهية"
+ },
+ "rep_condition_now": {
+  "en": "Condition now",
+  "fr": "État maintenant",
+  "ar": "الحالة الآن"
+ },
+ "rep_cost": {
+  "en": "Cost",
+  "fr": "Coût",
+  "ar": "التكلفة"
+ },
+ "rep_estimate": {
+  "en": "Expected cost",
+  "fr": "Coût prévu",
+  "ar": "التكلفة المتوقعة"
+ },
+ "rep_item_past": {
+  "en": "Earlier repairs of this item",
+  "fr": "Réparations précédentes de cet article",
+  "ar": "إصلاحات سابقة لهذا العنصر"
+ },
+ "rep_none": {
+  "en": "No repair here.",
+  "fr": "Aucune réparation ici.",
+  "ar": "لا إصلاحات هنا."
+ },
+ "rep_none_item": {
+  "en": "Never repaired.",
+  "fr": "Jamais réparé.",
+  "ar": "لم يُصلح قط."
+ },
+ "rep_note": {
+  "en": "Send an item to repair from its card (Assets). Its status becomes Maintenance until it is back.",
+  "fr": "Envoyez un article en réparation depuis sa fiche (Biens). Son statut devient Maintenance jusqu'à son retour.",
+  "ar": "أرسل عنصرًا للإصلاح من بطاقته (الممتلكات). يصبح وضعه صيانة حتى يعود."
+ },
+ "rep_open": {
+  "en": "In repair",
+  "fr": "En réparation",
+  "ar": "قيد الإصلاح"
+ },
+ "rep_problem": {
+  "en": "Problem",
+  "fr": "Problème",
+  "ar": "المشكلة"
+ },
+ "rep_send": {
+  "en": "Send to repair",
+  "fr": "Envoyer en réparation",
+  "ar": "إرسال للإصلاح"
+ },
+ "rep_sent": {
+  "en": "Sent on",
+  "fr": "Envoyé le",
+  "ar": "أُرسل في"
+ },
+ "rep_year_cost": {
+  "en": "This school year",
+  "fr": "Cette année scolaire",
+  "ar": "هذا العام الدراسي"
+ },
+ "repair": {
+  "en": "Repair",
+  "fr": "Réparation",
+  "ar": "إصلاح"
+ },
+ "repair_invoice": {
+  "en": "Repair invoice",
+  "fr": "Facture de réparation",
+  "ar": "فاتورة الإصلاح"
+ },
+ "room_on_arrival": {
+  "en": "Choose the room on arrival",
+  "fr": "Choisir la pièce à l'arrivée",
+  "ar": "اختيار الغرفة عند الوصول"
+ },
+ "sells": {
+  "en": "Sells",
+  "fr": "Vend",
+  "ar": "يبيع"
+ },
+ "stock_group": {
+  "en": "Kind",
+  "fr": "Type",
+  "ar": "النوع"
+ },
+ "stock_in": {
+  "en": "In",
+  "fr": "Entrée",
+  "ar": "دخول"
+ },
+ "stock_level": {
+  "en": "Level",
+  "fr": "Niveau",
+  "ar": "المستوى"
+ },
+ "stock_moves": {
+  "en": "In and out",
+  "fr": "Entrées et sorties",
+  "ar": "الدخول والخروج"
+ },
+ "stock_none": {
+  "en": "No product yet: add paper, markers, cleaning products…",
+  "fr": "Aucun produit : ajoutez papier, marqueurs, produits d'entretien…",
+  "ar": "لا منتجات بعد: أضف الورق والأقلام ومواد التنظيف…"
+ },
+ "stock_out": {
+  "en": "Out",
+  "fr": "Sortie",
+  "ar": "خروج"
+ },
+ "stock_place": {
+  "en": "Kept in",
+  "fr": "Rangé dans",
+  "ar": "محفوظ في"
+ },
+ "stock_reason": {
+  "en": "For whom or why",
+  "fr": "Pour qui ou pourquoi",
+  "ar": "لمن أو لماذا"
+ },
+ "stock_reason_ph": {
+  "en": "For whom or why (2nd grade, Science…)",
+  "fr": "Pour qui ou pourquoi (CE1, Sciences…)",
+  "ar": "لمن أو لماذا (السنة الثانية، العلوم…)"
+ },
+ "stock_start": {
+  "en": "Starting quantity",
+  "fr": "Quantité de départ",
+  "ar": "الكمية الأولى"
+ },
+ "supplier_new": {
+  "en": "Supplier",
+  "fr": "Fournisseur",
+  "ar": "مورد"
+ },
+ "supplier_none": {
+  "en": "No supplier yet.",
+  "fr": "Aucun fournisseur pour l'instant.",
+  "ar": "لا موردين بعد."
+ },
+ "to_school": {
+  "en": "To school",
+  "fr": "Vers l'école",
+  "ar": "إلى المدرسة"
+ },
+ "transfer_codes": {
+  "en": "Asset IDs (scan or type, one a line)",
+  "fr": "Identifiants (scannez ou tapez, un par ligne)",
+  "ar": "الرموز (امسح أو اكتب، واحد في كل سطر)"
+ },
+ "transfer_confirm": {
+  "en": "Move these items to the other school?",
+  "fr": "Déplacer ces articles vers l'autre école ?",
+  "ar": "نقل هذه العناصر إلى المدرسة الأخرى؟"
+ },
+ "transfer_do": {
+  "en": "Move to this school",
+  "fr": "Déplacer vers cette école",
+  "ar": "النقل إلى هذه المدرسة"
+ },
+ "transfer_keeps_id": {
+  "en": "The Asset ID stays the same, so the label stays valid. The old school's room, department and responsible person are cleared.",
+  "fr": "L'identifiant ne change pas : l'étiquette reste valable. La pièce, le département et le responsable de l'ancienne école sont effacés.",
+  "ar": "يبقى الرمز نفسه فيبقى الملصق صالحًا. تُمحى غرفة المدرسة القديمة وقسمها والمسؤول."
+ },
+ "transfer_new": {
+  "en": "Move items",
+  "fr": "Déplacer des articles",
+  "ar": "نقل عناصر"
+ },
+ "transfer_note": {
+  "en": "Items moved from one school to the other. Every move is kept in the item's places over time.",
+  "fr": "Articles déplacés d'une école à l'autre. Chaque déplacement est gardé dans les emplacements successifs de l'article.",
+  "ar": "عناصر منقولة من مدرسة إلى أخرى. يُحفظ كل نقل في أماكن العنصر عبر الزمن."
+ },
+ "transfer_one": {
+  "en": "To another school",
+  "fr": "Vers une autre école",
+  "ar": "إلى مدرسة أخرى"
+ },
+ "transfer_past": {
+  "en": "Last transfers",
+  "fr": "Derniers transferts",
+  "ar": "آخر عمليات النقل"
+ },
+ "unit": {
+  "en": "Unit",
+  "fr": "Unité",
+  "ar": "الوحدة"
+ },
+ "unit_ph": {
+  "en": "ream, box, can…",
+  "fr": "ramette, boîte, bidon…",
+  "ar": "رزمة، علبة، عبوة…"
+ },
+ "unit_price": {
+  "en": "Unit price",
+  "fr": "Prix unitaire",
+  "ar": "سعر الوحدة"
+ },
+ "value_bought": {
+  "en": "Bought for",
+  "fr": "Acheté pour",
+  "ar": "اشتُري بـ"
+ },
+ "value_gone": {
+  "en": "Retired or written off",
+  "fr": "Réformés ou sortis",
+  "ar": "متقاعدة أو مشطوبة"
+ },
+ "value_no_price": {
+  "en": "No value typed",
+  "fr": "Sans valeur saisie",
+  "ar": "بلا قيمة مُدخلة"
+ },
+ "value_not_counted": {
+  "en": "not counted",
+  "fr": "non comptés",
+  "ar": "غير محسوبة"
+ },
+ "value_note": {
+  "en": "Each category has a life in years: from its purchase date an item loses the same amount every year until it is worth 0. Retired and written-off items are not counted.",
+  "fr": "Chaque catégorie a une durée de vie en années : depuis sa date d'achat, un article perd le même montant chaque année jusqu'à 0. Les articles réformés ou sortis ne sont pas comptés.",
+  "ar": "لكل فئة عمر بالسنوات: من تاريخ الشراء يفقد العنصر المقدار نفسه كل سنة حتى يصبح صفرًا. لا تُحسب العناصر المتقاعدة أو المشطوبة."
+ },
+ "value_worth": {
+  "en": "Worth today",
+  "fr": "Valeur aujourd'hui",
+  "ar": "القيمة اليوم"
+ },
+ "worth_today": {
+  "en": "Worth today",
+  "fr": "Valeur aujourd'hui",
+  "ar": "القيمة اليوم"
+ },
+ "ph_count": {
+  "en": "Count this room",
+  "fr": "Compter cette pièce",
+  "ar": "جرد هذه الغرفة"
+ },
+ "ph_count_found": {
+  "en": "items found",
+  "fr": "articles trouvés",
+  "ar": "عناصر موجودة"
+ },
+ "ph_count_scan": {
+  "en": "Scan the labels",
+  "fr": "Scanner les étiquettes",
+  "ar": "مسح الملصقات"
+ },
+ "ph_count_from": {
+  "en": "belongs to {room}",
+  "fr": "appartient à {room}",
+  "ar": "ينتمي إلى {room}"
+ },
+ "ph_count_unknown": {
+  "en": "not in this school",
+  "fr": "pas dans cette école",
+  "ar": "ليس في هذه المدرسة"
+ },
+ "ph_count_clear": {
+  "en": "Start again",
+  "fr": "Recommencer",
+  "ar": "البدء من جديد"
+ },
+ "ph_count_finish": {
+  "en": "Finish",
+  "fr": "Terminer",
+  "ar": "إنهاء"
+ },
+ "ph_count_n": {
+  "en": "{n} labels scanned.",
+  "fr": "{n} étiquettes scannées.",
+  "ar": "تم مسح {n} ملصقًا."
+ },
+ "ph_count_apply": {
+  "en": "Approve now",
+  "fr": "Valider maintenant",
+  "ar": "اعتماد الآن"
+ },
+ "ph_count_draft": {
+  "en": "Keep as a draft for the computer",
+  "fr": "Garder en brouillon pour l'ordinateur",
+  "ar": "الاحتفاظ كمسودة للحاسوب"
+ },
+ "ph_count_apply_help": {
+  "en": "Approve: items not scanned become Missing, items of another room move here, missing items found are In use again.",
+  "fr": "Valider : les articles non scannés deviennent Manquants, ceux d'une autre pièce sont déplacés ici, les manquants retrouvés sont de nouveau En service.",
+  "ar": "الاعتماد: العناصر غير الممسوحة تصبح مفقودة، وعناصر الغرف الأخرى تُنقل إلى هنا، والمفقودة الموجودة تعود قيد الاستعمال."
+ },
+ "ph_count_done": {
+  "en": "Count approved: {m} missing, {v} moved here, {a} found again.",
+  "fr": "Comptage validé : {m} manquants, {v} déplacés ici, {a} retrouvés.",
+  "ar": "تم اعتماد الجرد: {m} مفقودة، {v} نُقلت، {a} وُجدت."
+ },
+ "ph_count_saved": {
+  "en": "Count kept as a draft: approve it on the computer (Audits).",
+  "fr": "Comptage gardé en brouillon : validez-le sur l'ordinateur (Inventaires physiques).",
+  "ar": "حُفظ الجرد كمسودة: اعتمده على الحاسوب."
+ },
+ "ph_count_twice": {
+  "en": "{id} already scanned",
+  "fr": "{id} déjà scanné",
+  "ar": "{id} ممسوح سابقًا"
  }
 };
 window.INV_ICONS = [["🪑", "Chair"], ["🟫", "Table"], ["🗄️", "Desk"], ["📚", "Books"], ["📖", "Open book"], ["✏️", "Pencil"], ["🎓", "Graduation"], ["🏫", "School"], ["📐", "Set square"], ["🌍", "Globe"], ["🧮", "Abacus"], ["⬜", "Whiteboard"], ["🧪", "Test tube"], ["🔬", "Microscope"], ["🧬", "DNA"], ["⚗️", "Flask"], ["🔭", "Telescope"], ["🧲", "Magnet"], ["🛞", "Stool"], ["🤖", "Robot"], ["🔌", "Plug"], ["💻", "Laptop"], ["🖥️", "Screen"], ["📽️", "Projector"], ["🖨️", "Printer"], ["📱", "Phone"], ["🔊", "Speaker"], ["🎧", "Headphones"], ["🩺", "Stethoscope"], ["🩹", "Bandage"], ["🛏️", "Bed"], ["💊", "Medicine"], ["🗂️", "Files"], ["🗃️", "Cupboard"], ["📁", "Folder"], ["💼", "Briefcase"], ["🧾", "Receipt"], ["🔑", "Key"], ["☎️", "Telephone"], ["🏀", "Basketball"], ["⚽", "Football"], ["🟦", "Mat"], ["🏆", "Trophy"], ["🎨", "Palette"], ["🎵", "Music"], ["🎹", "Piano"], ["🥁", "Drum"], ["🎭", "Theatre"], ["🍳", "Kitchen"], ["🍽️", "Dining"], ["🧊", "Fridge"], ["☕", "Coffee"], ["🚻", "Toilets"], ["🧹", "Cleaning"], ["🧽", "Sponge"], ["🔧", "Repairs"], ["🛠️", "Tools"], ["❄️", "Air conditioner"], ["🧯", "Extinguisher"], ["🚪", "Door"], ["📦", "Storage"], ["🚌", "Bus"], ["🚗", "Car"], ["🌳", "Garden"], ["🔒", "Lock"], ["📹", "Camera"], ["🚨", "Alarm"], ["🕌", "Prayer room"], ["🛋️", "Lounge"], ["🧸", "Play"], ["🏢", "Building"], ["🏷️", "Label"], ["⭐", "Star"]];
