@@ -115,3 +115,8 @@ body.phone #page nav.fin-people { display: none; }
 :root[data-mode="light"] .ph-top { background: rgba(255, 255, 255, .92); }
 :root[data-mode="light"] .ph-tabs { background: rgba(255, 255, 255, .96); }
 :root[data-mode="light"] .fin-inv { --c: #c2410c; }
+/* A copy not made today (app.js staleBar): a yellow bar with its date and the Update button. */
+.ph-stale { display: flex; align-items: center; gap: var(--s2); margin: var(--s2) var(--s3) 0; padding: 8px 10px 8px 12px; border-radius: 14px; border: 1px solid rgba(250, 204, 21, .55); background: rgba(250, 204, 21, .14); color: var(--text); font-size: .8rem; }
+.ph-stale[hidden] { display: none; }
+.ph-stale span { flex: 1; }
+.ph-stale .btn { flex: none; min-height: 38px; background: #facc15; color: #1a1300; border-color: transparent; font-weight: 700; }

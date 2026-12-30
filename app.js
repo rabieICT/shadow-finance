@@ -51,15 +51,16 @@ async function token(fresh) {
   const kept = await load("google").catch(() => null);
   if (!fresh && kept && kept.token && kept.until > Date.now() + 60000) return kept.token;
   return new Promise((ok, no) => {
-    if (!window.google || !google.accounts) return no(new Error("Google sign-in did not load: check the internet."));
+    const fail = (text) => no(Object.assign(new Error(text), { signin: true }));
+    if (!window.google || !google.accounts) return fail("Google sign-in did not load: check the internet.");
     google.accounts.oauth2.initTokenClient({
       client_id: CFG.clientId, scope: SCOPE, prompt: "", login_hint: (kept && kept.email) || "",
       callback: (r) => {
-        if (r.error) return no(new Error(r.error_description || r.error));
+        if (r.error) return fail(r.error_description || r.error);
         save("google", { token: r.access_token, until: Date.now() + (Number(r.expires_in) || 3600) * 1000,
                          email: (kept && kept.email) || "" }).catch(() => {}).finally(() => ok(r.access_token));
       },
-      error_callback: (e) => no(new Error(e.type === "popup_closed" ? "Sign-in closed." : "Sign-in failed.")),
+      error_callback: (e) => fail(e.type === "popup_closed" ? "Sign-in closed." : "Sign-in failed."),
     }).requestAccessToken();
   });
 }
@@ -111,6 +112,8 @@ const FR = {
   Users: "Utilisateurs", "Staff list": "Liste du personnel", "Student list": "Liste des élèves",
   "Staff attendance": "Présences du personnel", "Student attendance": "Présences des élèves", Research: "Recherche",
   Yearbook: "Album photo", "Document library": "Bibliothèque de documents",
+  "On iPhone: open the app in Safari, press Update and allow Google.":
+    "Sur iPhone : ouvrez l'application dans Safari, appuyez sur Mettre à jour et autorisez Google.",
 };
 const tr = (s) => (look.lang === "fr" && FR[s]) || s;
 function paintLook() {
@@ -120,6 +123,7 @@ function paintLook() {
   for (const x of document.querySelectorAll("[data-tr]")) x.textContent = tr(x.dataset.tr);
   const sun = $("[data-look-mode] use");
   if (sun) sun.setAttribute("href", `sprite.svg#i-${look.mode === "light" ? "moon" : "sun"}`);
+  if (copy) staleBar();
 }
 function setLook(change) {
   readLook();
@@ -132,6 +136,27 @@ readLook();
 look = { ...look, ...START };                     // the opening: French and day mode again
 localStorage.setItem(LOOK, JSON.stringify(look));
 paintLook();
+
+// ── An old copy (director, 30 Dec: an iPhone kept the day before's copy because Google's window was blocked) ──────
+// A copy not made today gets a yellow bar with its date and the Update button. At the opening the app also updates by
+// itself when Google's pass (about an hour) is still kept; otherwise Google needs a tap, so the bar asks for it.
+const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone === true;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const stale = () => !!copy && copy.made.slice(0, 10) !== today();
+function staleBar() {
+  const bar = $("[data-stale]");
+  bar.hidden = !stale();
+  if (bar.hidden) return;
+  const made = `${copy.made.slice(8, 10)}/${copy.made.slice(5, 7)} ${copy.made.slice(11, 16)}`;
+  bar.querySelector("span").textContent = look.lang === "fr" ? `Copie du ${made} : appuyez sur Mettre à jour.`
+    : `Copy of ${made}: press Update.`;
+  bar.querySelector("button").textContent = tr("Update");
+}
+async function quietUpdate() {
+  const kept = await load("google").catch(() => null);
+  if (!kept || !kept.token || kept.until <= Date.now() + 60000) return;
+  try { await openBlob(await fetchCopy(kept.token), true); } catch { /* the yellow bar stays */ }
+}
 
 // ── Screens ─────────────────────────────────────────────────────────────────────────────────────────────────────
 function screen(id) { for (const s of ["welcome", "unlock", "app", "inv-login", "inv"]) $("#" + s).hidden = s !== id; }
@@ -159,7 +184,7 @@ async function refresh() {
   try { await openBlob(await download(), true); } catch (e) {
     if (e.gone) { await wipe(); copy = null; screen("welcome"); }   // unshared (revoked): the old copy goes too
     else if (!copy) screen("welcome");
-    toast(e.message);
+    toast(e.signin && IPHONE ? tr("On iPhone: open the app in Safari, press Update and allow Google.") : e.message);
   }
   finally { busy(false); }
 }
@@ -361,6 +386,7 @@ function filter(box, group) {
 function start() {
   window.ShadowFinanceOpen = true;              // the inventory's crest button comes back here
   school = school || (copy.schools.find(([c]) => c === "bis-algiers") || copy.schools[0] || [""])[0];
+  staleBar();
   screen("app");
   const want = decodeURIComponent(location.hash.slice(1));
   if (want in copy.pages) show(want); else home();
@@ -450,7 +476,9 @@ document.querySelector("[data-file]").addEventListener("change", async (e) => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 (async () => {                                   // open what this phone already has, even without internet
   const buf = await load("file").catch(() => null);
-  if (buf) await openBlob(buf, false).catch(() => screen("welcome"));
-  else if (window.ShadowInventory && window.ShadowInventory.signedIn()) window.ShadowInventory.open();   // inventory only
+  if (buf) {
+    await openBlob(buf, false).catch(() => screen("welcome"));
+    if (stale() && navigator.onLine) quietUpdate();
+  } else if (window.ShadowInventory && window.ShadowInventory.signedIn()) window.ShadowInventory.open();   // inventory only
   else screen("welcome");
 })();
